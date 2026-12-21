@@ -260,6 +260,8 @@
   </header>
 
   <nav class="members" id="members" aria-label="팀원 선택"></nav>
+  <div style="margin:-6px 0 14px"><button class="ghost" id="myOnlyBtn" aria-pressed="false">내 업무만 보기</button>
+  <span class="sub" id="myOnlyNote">이름을 선택한 뒤 켜면 내 담당 업무만 보여요 (전체 공통 제외)</span></div>
 
   <nav class="tabs" aria-label="화면 전환">
     <button class="tab on" data-tab="board">개인 업무 보드</button>
@@ -299,7 +301,7 @@
       <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
     </section>
     <section>
-      <div class="sec-head"><h2>업무 칸반</h2><button class="ghost" id="addTaskBtn">+ 업무 상세 등록</button></div>
+      <div class="sec-head"><h2>업무 칸반</h2><span><button class="ghost" id="addRecurringBtn">+ 반복업무 등록</button> <button class="ghost" id="addTaskBtn">+ 업무 상세 등록</button></span></div>
       <div class="kanban" id="kanban"></div>
     </section>
     <section>
@@ -313,6 +315,20 @@
       <details class="acc">
         <summary>회의 · 주간 통계</summary>
         <div id="weeklyStats"></div>
+      </details>
+    </section>
+    <section>
+      <details class="acc" open>
+        <summary>반복업무</summary>
+        <div class="sub" style="margin-bottom:10px">매주 정한 요일·시간에 캘린더에 반복 표시돼요. 월요일 성과 및 기획회의(전체)·화요일 주간회의(이슬지)도 반복 일정이에요.</div>
+        <div id="recurringList"></div>
+      </details>
+    </section>
+    <section id="historySection" class="hidden">
+      <details class="acc">
+        <summary>변경 히스토리 (이슬지만 보임)</summary>
+        <div class="sub" style="margin-bottom:10px">누가 언제 무엇을 바꿨는지 최근 50건이에요. 행위자는 변경할 때 선택돼 있던 이름 기준이에요.</div>
+        <div id="historyList"></div>
       </details>
     </section>
   </main>
@@ -414,6 +430,23 @@
   </div>
 </form></dialog>
 
+<dialog id="recurringDialog"><form class="form" method="dialog" id="recurringForm">
+  <h2 id="recurringFormTitle">반복업무 등록</h2>
+  <input type="hidden" id="rc-id">
+  <div class="field"><label>업무명 *</label><input id="rc-title" required placeholder="예: 주간 성과 리뷰"></div>
+  <div class="field"><label>담당자 (여러 명 선택 가능)</label><div class="assignee-checks" id="rc-members"></div></div>
+  <div class="field"><label>요일 (여러 개 선택 가능)</label><div class="assignee-checks" id="rc-days"></div></div>
+  <div class="row2">
+    <div class="field"><label>시간</label><input type="time" id="rc-time" value="16:00"></div>
+    <div class="field"><label>시작일</label><input type="date" id="rc-start"></div>
+  </div>
+  <div class="field"><label>비고</label><input id="rc-note"></div>
+  <div class="form-actions">
+    <button type="button" class="ghost" data-close>취소</button>
+    <button type="submit" class="cta">저장</button>
+  </div>
+</form></dialog>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -426,13 +459,14 @@ const MEMBERS = [
   {name:'김호현', branch:'다이트 부산·천안'}
 ];
 const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-const BOARD_START = '2027-01-01'; // 2027년 1월부터 시작 — 그 이전 건수는 리셋, 루틴업무는 유지
+const BOARD_START = '2027-01-01';
+let myOnly = localStorage.getItem('m1-my-only')==='1'; // 내 업무만 보기 // 2027년 1월부터 시작 — 그 이전 건수는 리셋, 루틴업무는 유지
 /* 반복 회의 일정: 업무로 저장하지 않고 캘린더·회의 보기에만 생성해 보여준다 (2027년 1월부터) */
 const RECURRING_MEETINGS=[
   {id:'mon-performance-planning',title:'성과 및 기획회의',dow:1,time:'16:00',member:'전체',scope:'팀 공통'},
   {id:'tue-weekly',title:'주간회의',dow:2,time:'16:00',member:'이슬지',scope:'이슬지'}
 ];
-function recurringVisible(m){ return m.member==='전체' || selectedMember==='전체' || selectedMember===m.member; }
+function recurringVisible(m){ if(myOnly&&selectedMember!=='전체') return m.member===selectedMember; return m.member==='전체' || selectedMember==='전체' || selectedMember===m.member; }
 function recurringOccurrences(startStr,endStr){
   const out=[];
   const start=startStr<BOARD_START?BOARD_START:startStr;
@@ -456,7 +490,7 @@ function upcomingRecurring(countPerMeeting=4){
 }
 const LS_KEY = 'marketing1-team-tool-v4-jan'; // v4: 1월 시작 리셋 — 루틴은 이어받고 건수/체크는 리셋, 예시 업무는 이슬지 담당으로
 
-let state = { tasks:[], routines:[], checks:[] };
+let state = { tasks:[], routines:[], checks:[], history:[], recurringTasks:[] };
 /* 팀원별 색상: 기본값 + 색상 선택 UI로 바꾸면 이 브라우저에 저장(localStorage) */
 const MEMBER_COLOR_DEFAULTS={'이슬지':'#1e3a5f','장채운':'#0f766e','김혜빈':'#be185d','최지수':'#b45309','김호현':'#6d28d9'};
 let memberColors={...MEMBER_COLOR_DEFAULTS};
@@ -874,12 +908,12 @@ function seedMock(){
       {ID:'t-demo-4',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'주간 기획회의',등록일:base,시작일:base,마감일:at(2),상태:'진행중',하위할일:[],비고:'예시'}
     ],
     routines: JSON.parse(JSON.stringify(SEED_ROUTINES)),
-    checks:[]
+    checks:[], history:[], recurringTasks:[]
   };
 }
 function loadMock(){
   try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const s=JSON.parse(raw);
-    s.routines=(s.routines||[]).map(r=>({...r, 주기:routineCycle(r)})); return s; } }catch(e){}
+    s.routines=(s.routines||[]).map(r=>({...r, 주기:routineCycle(r)})); s.history=s.history||[]; s.recurringTasks=s.recurringTasks||[]; return s; } }catch(e){}
   // 이전 버전 이어받기: 루틴업무는 유지, 건수(루틴 체크)는 리셋, 예시 업무는 전부 이슬지 담당으로
   for(const key of ['marketing1-team-tool-v3','marketing1-team-tool-v2']){
     try{
@@ -892,6 +926,7 @@ function loadMock(){
           return isExample ? {...t, 담당자:'이슬지'} : t;
         });
         s.checks = (s.checks||[]).filter(c=>String(c['기간키']||'') >= BOARD_START);
+        s.history=s.history||[]; s.recurringTasks=s.recurringTasks||[];
         saveMock(s); return s;
       }
     }catch(e){}
@@ -915,6 +950,8 @@ function normalize(data){
   });
   state.routines = (data.routines||[]).filter(r=>String(r['활성여부']||'Y')!=='N').map(r=>({...r, 주기:routineCycle(r)}));
   state.checks = data.checks||[];
+  state.history = data.history||[];
+  state.recurringTasks = (data.recurringTasks||[]).map(r=>({...r, 요일:String(r['요일']||'')}));
 }
 async function loadAll(){
   $('#modeBadge').textContent = IN_GAS ? 'Google Sheets 연결됨' : '미리보기 · 루틴 25건 유지 · 건수는 2027년 1월부터 리셋';
@@ -924,26 +961,46 @@ async function loadAll(){
   } else normalize(loadMock());
   renderAll();
 }
-async function persistTask(task){
+function recordHistory(action,target,detail=''){
+  const entry={시각:new Date().toISOString(), 행위자:selectedMember==='전체'?'전체 화면':selectedMember, 동작:action, 대상:target||'', 상세:detail||''};
+  state.history=[entry,...(state.history||[])].slice(0,500);
+  if(IN_GAS){ gasCall('logHistory', entry).catch(()=>{}); }
+  return entry;
+}
+async function persistTask(task,action='업무 수정'){
   task['진행률'] = progressOf(task);
   if(task.하위할일.length && task['진행률']===100) task['상태']='완료';
+  recordHistory(action,task['업무명'],assigneeLabel(task)+' · '+task['상태']+(task['마감일']?' · 마감 '+task['마감일']:''));
   if(IN_GAS){ try{ await gasCall('saveTask', task); }catch(e){ toast('저장 실패: '+e.message); } }
   else saveMock();
 }
-async function persistDeleteTask(id){
+async function persistDeleteTask(id,title=''){
+  recordHistory('업무 삭제',title);
   if(IN_GAS){ try{ await gasCall('deleteTask', id); }catch(e){ toast('삭제 실패'); } } else saveMock();
 }
-async function persistRoutine(r){
+async function persistRoutine(r,action='루틴 수정'){
+  recordHistory(action,r['루틴명'],r['담당자']+' · '+routineCycle(r));
   if(IN_GAS){ try{ await gasCall('saveRoutine', r); }catch(e){ toast('저장 실패: '+e.message); } } else saveMock();
 }
-async function persistDeleteRoutine(id){
+async function persistDeleteRoutine(id,title=''){
+  recordHistory('루틴 삭제',title);
   state.checks = state.checks.filter(c=>String(c['루틴ID'])!==String(id));
   if(IN_GAS){ try{ await gasCall('deleteRoutine', id); }catch(e){ toast('삭제 실패'); } } else saveMock();
+}
+async function persistRecurringTask(r,action='반복업무 수정'){
+  recordHistory(action,r['업무명'],assigneeLabel(r)+' · '+recurringDaysLabel(r)+(r['시간']?' '+r['시간']:''));
+  if(IN_GAS){ try{ await gasCall('saveRecurringTask', r); }catch(e){ toast('저장 실패: '+e.message); } } else saveMock();
+}
+async function persistDeleteRecurringTask(id,title=''){
+  recordHistory('반복업무 삭제',title);
+  if(IN_GAS){ try{ await gasCall('deleteRecurringTask', id); }catch(e){ toast('삭제 실패'); } } else saveMock();
 }
 async function persistToggleCheck(key, routine){
   const found = state.checks.find(c=>String(c['기간키'])===key && String(c['루틴ID'])===String(routine['루틴ID']));
   if(found) found['완료여부'] = found['완료여부']==='Y' ? 'N' : 'Y';
   else state.checks.push({기간키:key, 루틴ID:routine['루틴ID'], 담당자:routine['담당자'], 완료여부:'Y', 체크시각:new Date().toISOString()});
+  const nowChecked=(state.checks.find(c=>String(c['기간키'])===key&&String(c['루틴ID'])===String(routine['루틴ID']))||{})['완료여부']==='Y';
+  recordHistory(nowChecked?'루틴 체크':'루틴 체크 해제',routine['루틴명'],routine['담당자']);
   renderAll();
   if(IN_GAS){ try{ await gasCall('toggleRoutineCheck', key, routine['루틴ID'], routine['담당자']); }catch(e){ toast('체크 저장 실패'); loadAll(); } }
   else saveMock();
@@ -953,8 +1010,8 @@ async function persistToggleCheck(key, routine){
 const flag = p => `<span class="flag ${esc(p)}" title="우선순위 ${esc(p)}">⚑</span>`;
 const progressOf = t => !t.하위할일.length ? (t['상태']==='완료'?100:0)
   : Math.round(t.하위할일.filter(s=>s.done).length / t.하위할일.length * 100);
-const visibleTasks = () => state.tasks.filter(t=>selectedMember==='전체' || hasAssignee(t,selectedMember));
-const visibleRoutines = () => state.routines.filter(r=>selectedMember==='전체' || r['담당자']===selectedMember || r['담당자']==='전체');
+const visibleTasks = () => state.tasks.filter(t=> myOnly&&selectedMember!=='전체' ? assigneesOf(t).includes(selectedMember) : (selectedMember==='전체' || hasAssignee(t,selectedMember)));
+const visibleRoutines = () => state.routines.filter(r=> myOnly&&selectedMember!=='전체' ? r['담당자']===selectedMember : (selectedMember==='전체' || r['담당자']===selectedMember || r['담당자']==='전체'));
 const dueRoutines = (list=visibleRoutines()) => list.filter(r=>isCountedRoutine(r)&&isRoutineDueToday(r));
 const defaultMember = () => selectedMember==='전체' ? MEMBERS[0].name : selectedMember;
 
@@ -966,6 +1023,7 @@ function renderMembers(){
   }).join('');
   document.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
     selectedMember=b.dataset.member;
+    if(selectedMember==='전체'){ myOnly=false; localStorage.setItem('m1-my-only','0'); }
     localStorage.setItem('m1-selected-member', selectedMember); // 마지막 선택 멤버 기억
     renderAll();
   });
@@ -978,6 +1036,23 @@ function renderMembers(){
     if(cb.checked&&cb.value==='전체') document.querySelectorAll('[data-f-member]').forEach(x=>{ if(x.value!=='전체')x.checked=false; });
     if(cb.checked&&cb.value!=='전체') document.querySelectorAll('[data-f-member]').forEach(x=>{ if(x.value==='전체')x.checked=false; });
   });
+  const rcChecked=[...document.querySelectorAll('[data-rc-member]:checked')].map(x=>x.value);
+  const rcBox=document.querySelector('#rc-members');
+  if(rcBox){ rcBox.innerHTML=['전체',...MEMBERS.map(m=>m.name)].map(n=>
+    `<label><input type="checkbox" data-rc-member value="${esc(n)}" ${rcChecked.includes(n)?'checked':''}>${esc(n)}</label>`).join('');
+    rcBox.querySelectorAll('[data-rc-member]').forEach(cb=>cb.onchange=()=>{
+      if(cb.checked&&cb.value==='전체') rcBox.querySelectorAll('[data-rc-member]').forEach(x=>{ if(x.value!=='전체')x.checked=false; });
+      if(cb.checked&&cb.value!=='전체') rcBox.querySelectorAll('[data-rc-member]').forEach(x=>{ if(x.value==='전체')x.checked=false; });
+    }); }
+  const rcDays=document.querySelector('#rc-days');
+  if(rcDays&&!rcDays.children.length){
+    rcDays.innerHTML=[['1','월'],['2','화'],['3','수'],['4','목'],['5','금'],['6','토'],['0','일']]
+      .map(([v,l])=>`<label><input type="checkbox" data-rc-day value="${v}">${l}요일</label>`).join('');
+  }
+  const myBtn=document.querySelector('#myOnlyBtn');
+  if(myBtn){ myBtn.textContent=myOnly?'내 업무만 보는 중 (끄기)':'내 업무만 보기';
+    myBtn.setAttribute('aria-pressed',String(myOnly));
+    myBtn.style.cssText=myOnly?'background:#1e3a5f;color:#fff;border-color:#1e3a5f':''; }
 }
 
 function isChecked(r){
@@ -1046,7 +1121,7 @@ function renderRoutines(){
   document.querySelectorAll('[data-del-routine]').forEach(b=>b.onclick=async()=>{
     if(!confirm('이 루틴과 체크 이력을 삭제할까요?')) return;
     state.routines=state.routines.filter(r=>String(r['루틴ID'])!==b.dataset.delRoutine);
-    await persistDeleteRoutine(b.dataset.delRoutine); renderAll(); toast('루틴 삭제됨');
+    await persistDeleteRoutine(b.dataset.delRoutine,(state.routines.find(x=>String(x['루틴ID'])===b.dataset.delRoutine)||{})['루틴명']||''); renderAll(); toast('루틴 삭제됨');
   });
 }
 /* 발생 시 루틴: 발생하면 오늘 마감 업무로 칸반에 옮겨 바로 작업한다. 같은 날 중복 생성 방지 */
@@ -1060,7 +1135,7 @@ async function moveOccurrenceToKanban(r){
       상태:'진행중', 하위할일:[], 비고:'발생 시 루틴에서 이동 · '+today };
     state.tasks.push(task);
     renderAll();
-    await persistTask(task);
+    await persistTask(task,'발생 시 루틴 이동');
     toast(r['담당자']+' 오늘 할 일로 옮겼어요 — 칸반 진행중에서 작업해요');
   } else {
     toast('이미 오늘 칸반에 있어요');
@@ -1109,30 +1184,31 @@ function findTask(id){ return state.tasks.find(t=>String(t.ID)===String(id)); }
 function bindTaskEvents(){
   document.querySelectorAll('[data-sub]').forEach(cb=>cb.onchange=async()=>{
     const [id,i]=cb.dataset.sub.split(':'); const t=findTask(id); if(!t) return;
-    t.하위할일[+i].done=cb.checked; await persistTask(t); renderAll();
+    t.하위할일[+i].done=cb.checked; await persistTask(t,cb.checked?'하위 할 일 완료':'하위 할 일 완료 해제'); renderAll();
   });
   document.querySelectorAll('[data-sub-del]').forEach(b=>b.onclick=async()=>{
     const [id,i]=b.dataset.subDel.split(':'); const t=findTask(id); if(!t) return;
-    t.하위할일.splice(+i,1); await persistTask(t); renderAll();
+    t.하위할일.splice(+i,1); await persistTask(t,'하위 할 일 삭제'); renderAll();
   });
   const addSub=async id=>{
     const input=document.querySelector(`[data-sub-input="${CSS.escape(id)}"]`);
     const text=input.value.trim(); if(!text) return;
     const t=findTask(id); t.하위할일.push({text,done:false});
-    await persistTask(t); renderAll(); toast('하위 할 일 추가됨');
+    await persistTask(t,'하위 할 일 추가'); renderAll(); toast('하위 할 일 추가됨');
   };
   document.querySelectorAll('[data-sub-add]').forEach(b=>b.onclick=()=>addSub(b.dataset.subAdd));
   document.querySelectorAll('[data-sub-input]').forEach(inp=>inp.onkeydown=e=>{ if(e.key==='Enter') addSub(inp.dataset.subInput); });
   document.querySelectorAll('[data-move]').forEach(b=>b.onclick=async()=>{
     const idx=b.dataset.move.lastIndexOf(':');
     const t=findTask(b.dataset.move.slice(0,idx)); if(!t) return;
-    t['상태']=b.dataset.move.slice(idx+1); await persistTask(t); renderAll();
+    t['상태']=b.dataset.move.slice(idx+1); await persistTask(t,'업무 상태 변경'); renderAll();
   });
   document.querySelectorAll('[data-edit-task]').forEach(b=>b.onclick=()=>openTaskForm(b.dataset.editTask));
   document.querySelectorAll('[data-del-task]').forEach(b=>b.onclick=async()=>{
     if(!confirm('이 업무를 삭제할까요?')) return;
+    const delTitle=(findTask(b.dataset.delTask)||{})['업무명']||'';
     state.tasks=state.tasks.filter(t=>String(t.ID)!==b.dataset.delTask);
-    await persistDeleteTask(b.dataset.delTask); renderAll(); toast('업무 삭제됨');
+    await persistDeleteTask(b.dataset.delTask,delTitle); renderAll(); toast('업무 삭제됨');
   });
 }
 
@@ -1151,7 +1227,7 @@ function renderCalendar(){
   $('#calTitle').textContent=`${y}년 ${m+1}월`;
   const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
   const calRangeStart=ymd(start), calRangeEnd=ymd(new Date(start.getTime()+41*86400000));
-  const tasks=[...visibleTasks(),...recurringOccurrences(calRangeStart,calRangeEnd)].map(t=>{
+  const tasks=[...visibleTasks(),...recurringOccurrences(calRangeStart,calRangeEnd),...recurringTaskOccurrences(calRangeStart,calRangeEnd)].map(t=>{
     const from=String(t['시작일']||t['등록일']||t['마감일']||'').slice(0,10);
     const to=String(t['마감일']||from).slice(0,10);
     return from?{t,from,to:to<from?from:to}:null;
@@ -1275,7 +1351,7 @@ function renderTop5(){
   }).join('')+'</ol>':'<div class="empty">이번 주 핵심으로 뽑을 업무가 없어요. 업무를 등록하면 자동으로 뽑아요.</div>';
   document.querySelectorAll('[data-top5-pin]').forEach(b=>b.onclick=async e=>{
     e.stopPropagation(); const t=findTask(b.dataset.top5Pin); if(!t) return;
-    t['주간핵심']=t['주간핵심']==='Y'?'':'Y'; await persistTask(t); renderAll();
+    t['주간핵심']=t['주간핵심']==='Y'?'':'Y'; await persistTask(t,t['주간핵심']==='Y'?'주간 Top 5 고정':'주간 Top 5 고정 해제'); renderAll();
   });
   document.querySelectorAll('[data-top5-open]').forEach(el=>el.onclick=()=>openTaskForm(el.dataset.top5Open));
 }
@@ -1371,8 +1447,8 @@ function renderGantt(){
         if(mode==='move'||mode==='r') t['마감일']=addDays(origEnd,delta);
         if(t['마감일']<t['시작일']){ t['시작일']=origStart; t['마감일']=origEnd; renderAll(); return; }
         const shifted=shiftSuccessors(t,delta);
-        await persistTask(t);
-        for(const s of shifted) await persistTask(s);
+        await persistTask(t,'간트 날짜 이동');
+        for(const s of shifted) await persistTask(s,'선행 업무 이동으로 날짜 조정');
         renderAll();
         toast(shifted.length?`날짜 이동됨 · 뒤 업무 ${shifted.length}건도 같이 밀렸어요`:'날짜 이동됨');
       };
@@ -1380,6 +1456,61 @@ function renderGantt(){
       bar.addEventListener('pointerup',onUp);
     });
   });
+}
+const DOW_LABEL=['일','월','화','수','목','금','토'];
+function recurringDaysLabel(r){ return String(r['요일']||'').split(',').filter(x=>x!=='').map(x=>'매주 '+DOW_LABEL[+x]+'요일').join('·'); }
+function recurringTaskVisible(r){
+  if(myOnly&&selectedMember!=='전체') return assigneesOf(r).includes(selectedMember);
+  return selectedMember==='전체'||hasAssignee(r,selectedMember);
+}
+function recurringTaskOccurrences(startStr,endStr){
+  const out=[];
+  (state.recurringTasks||[]).filter(recurringTaskVisible).forEach(r=>{
+    const days=String(r['요일']||'').split(',').filter(x=>x!=='').map(Number);
+    const from=[startStr,BOARD_START,r['시작일']||''].sort().pop();
+    if(endStr<from) return;
+    const d=new Date(from+'T00:00:00'), last=new Date(endStr+'T00:00:00');
+    while(d<=last){
+      if(days.includes(d.getDay())){
+        const date=ymd(d);
+        out.push({ID:'rectask-'+r.ID+'-'+date,recurring:true,meetingId:'rectask-'+r.ID,담당자:r['담당자'],
+          업무명:(r['시간']?r['시간']+' ':'')+r['업무명'],제목:r['업무명'],시간:r['시간']||'',범위:assigneeLabel(r),
+          시작일:date,마감일:date,등록일:date,상태:'반복업무',하위할일:[]});
+      }
+      d.setDate(d.getDate()+1);
+    }
+  });
+  return out;
+}
+function renderRecurringList(){
+  const box=document.querySelector('#recurringList'); if(!box) return;
+  const fixed=RECURRING_MEETINGS.map(m=>`<div class="routine"><div class="name">🗓 ${esc(m.time)} ${esc(m.title)}
+    <div class="meta">매주 ${DOW_LABEL[m.dow]}요일 · 담당 ${esc(m.member)}${m.member==='전체'?' (팀 공통)':''} · 고정 반복 일정</div></div></div>`).join('');
+  const list=(state.recurringTasks||[]).filter(recurringTaskVisible);
+  box.innerHTML=fixed+(list.length?list.map(r=>`<div class="routine"><div class="name">🔁 ${r['시간']?esc(r['시간'])+' ':''}${esc(r['업무명'])}
+    <div class="meta">${esc(recurringDaysLabel(r))} · 담당 ${esc(assigneeLabel(r))}${r['시작일']?' · '+esc(r['시작일'])+'부터':''}${r['비고']?' · '+esc(r['비고']):''}</div></div>
+    <button class="chip" data-edit-recurring="${esc(r.ID)}">수정</button>
+    <button class="chip" data-del-recurring="${esc(r.ID)}">삭제</button></div>`).join('')
+    :'<div class="empty">등록한 반복업무가 없어요. “+ 반복업무 등록”으로 매주 요일·시간을 정해 넣어보세요.</div>');
+  box.querySelectorAll('[data-edit-recurring]').forEach(b=>b.onclick=()=>openRecurringForm(b.dataset.editRecurring));
+  box.querySelectorAll('[data-del-recurring]').forEach(b=>b.onclick=async()=>{
+    const r=(state.recurringTasks||[]).find(x=>String(x.ID)===b.dataset.delRecurring);
+    if(!confirm('이 반복업무를 삭제할까요?')) return;
+    state.recurringTasks=state.recurringTasks.filter(x=>String(x.ID)!==b.dataset.delRecurring);
+    await persistDeleteRecurringTask(b.dataset.delRecurring,r?r['업무명']:''); renderAll(); toast('반복업무 삭제됨');
+  });
+}
+function renderHistory(){
+  const sec=document.querySelector('#historySection'); if(!sec) return;
+  const show=selectedMember==='이슬지';
+  sec.classList.toggle('hidden',!show);
+  if(!show) return;
+  const list=(state.history||[]).slice(0,50);
+  document.querySelector('#historyList').innerHTML=list.length?list.map(h=>{
+    const when=String(h['시각']||'').replace('T',' ').slice(0,16);
+    return `<div class="routine"><div class="name">${esc(h['동작'])} — ${esc(h['대상'])}
+      <div class="meta">${esc(when)} · ${esc(h['행위자'])}${h['상세']?' · '+esc(h['상세']):''}</div></div></div>`;
+  }).join(''):'<div class="empty">아직 변경 기록이 없어요. 업무를 등록·수정하면 여기 쌓여요.</div>';
 }
 function renderWeekly(){
   const {mon,sun}=weekRange();
@@ -1628,7 +1759,7 @@ function renderTree(){
 document.querySelector('#treeExpandAll').onclick=()=>{ treeKeys.forEach(k=>treeOpen[k]=true); renderTree(); };
 document.querySelector('#treeCollapseAll').onclick=()=>{ treeKeys.forEach(k=>treeOpen[k]=false); renderTree(); };
 
-function renderAll(){ renderMembers(); renderBoardSummary(); renderTop5(); renderAttention(); renderMorning(); renderGantt(); renderRoutines(); renderKanban(); renderWeekly(); renderCalendar(); renderSummary(); renderTree(); }
+function renderAll(){ renderMembers(); renderBoardSummary(); renderTop5(); renderAttention(); renderMorning(); renderGantt(); renderRoutines(); renderKanban(); renderWeekly(); renderRecurringList(); renderHistory(); renderCalendar(); renderSummary(); renderTree(); }
 
 /* ================= 폼 / 빠른 추가 ================= */
 function openTaskForm(id, dueDate){
@@ -1668,7 +1799,7 @@ $('#taskForm').addEventListener('submit', async e=>{
     상태:$('#f-status').value, 하위할일:existing?existing.하위할일:[], 비고:$('#f-note').value.trim() };
   if(existing) Object.assign(existing,task); else state.tasks.push(task);
   $('#taskDialog').close(); renderAll();
-  await persistTask(task); renderAll(); toast('업무 저장됨');
+  await persistTask(task,existing?'업무 수정':'업무 등록'); renderAll(); toast('업무 저장됨');
 });
 function openRoutineForm(id){
   const r=id?state.routines.find(x=>String(x['루틴ID'])===String(id)):null;
@@ -1696,7 +1827,7 @@ $('#routineForm').addEventListener('submit', async e=>{
   if(r['시작시간']&&r['종료시간']&&r['종료시간']<r['시작시간']){ toast('종료 시간이 시작 시간보다 빨라요'); return; }
   if(existing) Object.assign(existing,r); else state.routines.push(r);
   $('#routineDialog').close(); renderAll();
-  await persistRoutine(r); toast('루틴 저장됨');
+  await persistRoutine(r,existing?'루틴 수정':'루틴 등록'); renderAll(); toast('루틴 저장됨');
 });
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 
@@ -1707,12 +1838,48 @@ async function quickAdd(){
     담당지점:(MEMBERS.find(m=>m.name===member)||{}).branch||'',
     업무명:title, 등록일:todayStr(), 시작일:todayStr(), 마감일:'', 선행업무ID:'', 마일스톤:'', 주간핵심:'', 상태:'할 일', 하위할일:[], 비고:'' };
   state.tasks.push(task); input.value=''; renderAll();
-  await persistTask(task); toast(`${member} 업무로 추가됨 — 마감일은 카드 수정에서`);
+  await persistTask(task,'업무 등록 (빠른 추가)'); toast(`${member} 업무로 추가됨 — 마감일은 카드 수정에서`);
 }
 $('#quickBtn').onclick=quickAdd;
 $('#quickInput').onkeydown=e=>{ if(e.key==='Enter') quickAdd(); };
 $('#addTaskBtn').onclick=()=>openTaskForm();
 $('#addRoutineBtn').onclick=()=>openRoutineForm();
+
+function openRecurringForm(id){
+  const r=id?(state.recurringTasks||[]).find(x=>String(x.ID)===String(id)):null;
+  $('#recurringFormTitle').textContent=r?'반복업무 수정':'반복업무 등록';
+  $('#rc-id').value=r?r.ID:'';
+  $('#rc-title').value=r?r['업무명']:'';
+  const init=r?assigneesOf(r):[defaultMember()];
+  document.querySelectorAll('[data-rc-member]').forEach(cb=>cb.checked=init.includes(cb.value));
+  const days=r?String(r['요일']||'').split(','):[];
+  document.querySelectorAll('[data-rc-day]').forEach(cb=>cb.checked=days.includes(cb.value));
+  $('#rc-time').value=r?String(r['시간']||'').slice(0,5):'16:00';
+  $('#rc-start').value=r?(r['시작일']||BOARD_START):(todayStr()<BOARD_START?BOARD_START:todayStr());
+  $('#rc-note').value=r?r['비고']||'':'';
+  $('#recurringDialog').showModal(); $('#rc-title').focus();
+}
+$('#recurringForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  let chosen=[...document.querySelectorAll('[data-rc-member]:checked')].map(x=>x.value);
+  if(!chosen.length){ toast('담당자를 한 명 이상 선택해줘'); return; }
+  if(chosen.includes('전체')) chosen=['전체'];
+  const days=[...document.querySelectorAll('[data-rc-day]:checked')].map(x=>x.value);
+  if(!days.length){ toast('요일을 하나 이상 선택해줘'); return; }
+  const id=$('#rc-id').value||uid('rc');
+  const existing=(state.recurringTasks||[]).find(x=>String(x.ID)===id);
+  const r={ID:id,업무명:$('#rc-title').value.trim(),담당자:chosen.join(', '),요일:days.join(','),
+    시간:$('#rc-time').value,시작일:$('#rc-start').value||BOARD_START,비고:$('#rc-note').value.trim(),활성여부:'Y'};
+  if(existing) Object.assign(existing,r); else state.recurringTasks.push(r);
+  $('#recurringDialog').close(); renderAll();
+  await persistRecurringTask(r,existing?'반복업무 수정':'반복업무 등록'); renderAll(); toast('반복업무 저장됨');
+});
+$('#addRecurringBtn').onclick=()=>openRecurringForm();
+$('#myOnlyBtn').onclick=()=>{
+  if(selectedMember==='전체'){ toast('이름을 먼저 선택해줘 — 그 사람 업무만 보여줄게'); return; }
+  myOnly=!myOnly; localStorage.setItem('m1-my-only',myOnly?'1':'0'); renderAll();
+  toast(myOnly?selectedMember+' 업무만 보여요':'전체 업무를 다시 보여요');
+};
 
 /* 탭 / 캘린더 이동 */
 document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{
