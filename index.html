@@ -48,7 +48,7 @@
   .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
   .empty{color:var(--muted);background:var(--surface);border-radius:var(--radius);padding:22px;text-align:center}
 
-  /* 루틴: 주기 3묶음(밀러), 원클릭 큰 체크 */
+  /* 루틴: 원본 주기별 묶음(Daily/주간/상시/발생 시/대직), 원클릭 큰 체크 */
   .routine-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
   .routine-col{background:var(--surface);border-radius:var(--radius);padding:16px}
   .routine-col h3{margin:0 0 4px;font-size:14px;color:var(--navy)}
@@ -57,6 +57,10 @@
   .check{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--surface2);
     display:grid;place-items:center;font-size:15px;color:transparent}
   .check.done{background:var(--navy);color:#fff}
+  .check:disabled{opacity:.35;cursor:not-allowed}
+  .routine .actions{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+  .occur-btn{background:var(--navy);color:#fff;border-radius:999px;padding:8px 12px;font-size:12px;font-weight:700;white-space:nowrap;min-height:34px}
+  .cycle-tag{display:inline-block;background:var(--surface2);color:var(--navy);border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:1px}
   .routine .name{flex:1;font-weight:600}
   .done-text{text-decoration:line-through;color:var(--muted)}
   .meta{font-size:12px;color:var(--muted);margin-top:2px}
@@ -268,7 +272,7 @@
       <div class="attn" id="attentionList"></div>
     </section>
     <section class="morning">
-      <div class="sec-head"><h2>오늘 오전 루틴 — 완료하면 체크</h2><span class="check-label" id="morningCount"></span></div>
+      <div class="sec-head"><h2>오늘 오전 루틴 (Daily만) — 완료하면 체크</h2><span class="check-label" id="morningCount"></span></div>
       <div id="morningGrid"></div>
     </section>
     <section>
@@ -316,7 +320,7 @@
       <button class="ghost" id="nextMonth">다음 ›</button>
       <button class="ghost" id="thisMonth">이번 달</button>
     </div>
-    <div class="sub" style="margin-bottom:10px">날짜를 누르면 그 날짜가 마감일인 업무를 바로 추가할 수 있어요.</div>
+    <div class="sub" style="margin-bottom:10px">기간 업무는 시작일~마감일 사이 모든 날짜에 표시돼요. 날짜를 누르면 그 날짜가 마감일인 업무를 바로 추가할 수 있어요.</div>
     <div class="cal" id="calendar"></div>
   </main>
 
@@ -374,7 +378,7 @@
   <div class="row2">
     <div class="field"><label>담당자</label><select id="r-member"></select></div>
     <div class="field"><label>주기</label>
-      <select id="r-cycle"><option>일별</option><option>주간</option><option>월간</option></select></div>
+      <select id="r-cycle"><option>Daily</option><option>상시</option><option>주 1회</option><option>주 2회(화/목)</option><option>발생 시</option><option>대직</option><option>월간</option></select></div>
   </div>
   <div class="row2">
     <div class="field"><label>우선순위</label>
@@ -428,15 +432,50 @@ function isoWeekKey(d){
   const week = Math.ceil((((x - yearStart)/86400000) + 1)/7);
   return x.getUTCFullYear() + '-W' + pad(week);
 }
+/* 루틴 주기는 원본(루틴업무_마1) 표기 그대로: Daily / 상시 / 주 1회 / 주 2회(화/목) / 발생 시 / 대직 (+수동 등록용 월간)
+   옛 데이터의 일별/주간은 비고의 원본주기로 되돌린다. */
+const ROUTINE_CYCLES=['Daily','주 1회','주 2회(화/목)','상시','발생 시','대직','월간'];
+function normalizeCycle(raw){
+  const c=String(raw||'').trim();
+  if(ROUTINE_CYCLES.includes(c)) return c;
+  if(/주\s*2회/.test(c)) return '주 2회(화/목)';
+  if(/주\s*1회|^주간$/.test(c)) return '주 1회';
+  if(/발생/.test(c)) return '발생 시';
+  if(/대직/.test(c)) return '대직';
+  if(/상시/.test(c)) return '상시';
+  if(/월/.test(c)) return '월간';
+  return 'Daily'; // Daily·일별
+}
+function routineCycle(r){
+  const c=String((r&&r['주기'])||'').trim();
+  if(ROUTINE_CYCLES.includes(c)) return c;
+  const m=String((r&&r['비고'])||'').match(/원본주기\s*([^·]+)/);
+  return normalizeCycle(m?m[1]:c);
+}
+const isDailyRoutine=r=>routineCycle(r)==='Daily';
+const isWeeklyRoutine=r=>/^주\s*[12]회/.test(routineCycle(r));
+/* 체크 목표에 들어가는 주기만: Daily·주 1회·주 2회(화/목)·월간. 상시·발생 시·대직은 목표 제외 */
+const isCountedRoutine=r=>['Daily','주 1회','주 2회(화/목)','월간'].includes(routineCycle(r));
+function isRoutineDueToday(r,d=new Date()){
+  const c=routineCycle(r);
+  if(c==='Daily'||c==='주 1회'||c==='월간') return true;
+  if(c==='주 2회(화/목)') return d.getDay()===2||d.getDay()===4; // 화·목에만
+  return false; // 상시·발생 시·대직은 오늘 체크 대상 아님
+}
 function periodKey(cycle, d=new Date()){
-  if(cycle==='일별') return ymd(d);
-  if(cycle==='주간') return isoWeekKey(d);
-  return d.getFullYear()+'-'+pad(d.getMonth()+1); // 월간
+  const c=normalizeCycle(cycle);
+  if(c==='주 1회') return isoWeekKey(d);
+  if(c==='월간') return d.getFullYear()+'-'+pad(d.getMonth()+1);
+  return ymd(d); // Daily·주 2회(화/목)는 날짜별 체크
 }
 function periodLabel(cycle){
-  const d=new Date();
-  if(cycle==='일별') return '오늘 ' + ymd(d);
-  if(cycle==='주간') return '이번 주 ' + isoWeekKey(d);
+  const d=new Date(), c=normalizeCycle(cycle);
+  if(c==='Daily') return '오늘 ' + ymd(d) + ' · 매일 체크';
+  if(c==='주 1회') return '이번 주 ' + isoWeekKey(d) + ' · 주 1회 체크';
+  if(c==='주 2회(화/목)') return (d.getDay()===2||d.getDay()===4) ? '오늘은 체크하는 날 (화·목)' : '화·목에만 체크해요';
+  if(c==='상시') return '상시 업무 · 체크 목표 없음';
+  if(c==='발생 시') return '발생하면 오늘 할 일로 옮겨 작업 · 체크 목표 없음';
+  if(c==='대직') return '대직할 때만 · 체크 목표 없음';
   return '이번 달 ' + d.getFullYear()+'-'+pad(d.getMonth()+1);
 }
 function dday(due){
@@ -452,12 +491,12 @@ function ddayText(due){
   return {text:'D-'+n, cls:''};
 }
 
-/* 원본 루틴업무_마1 스냅샷 (2026-12-21 반영, 25건) — GitHub Pages는 정적 페이지라 비공개 시트를 실시간으로 읽을 수 없어 스냅샷으로 내장. 실시간 연동은 Apps Script 배포본에서 동작 */
+/* 원본 루틴업무_마1 스냅샷 (2026-12-22 재확인, 25건: Daily 5·상시 9·주 1회 3·주 2회(화/목) 2·발생 시 3·대직 3) — GitHub Pages는 정적 페이지라 비공개 시트를 실시간으로 읽을 수 없어 스냅샷으로 내장. 실시간 연동은 Apps Script 배포본에서 동작 */
 const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-01",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "다이트",
     "루틴명": "다이트 광고주 소통",
@@ -469,7 +508,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-02",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "플란",
     "루틴명": "플란 광고주 소통",
@@ -481,7 +520,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-03",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "Daily",
     "우선순위": "보통",
     "담당지점": "마케팅1팀 총괄",
     "루틴명": "세팅로그 - 라이브 여부 체크",
@@ -493,7 +532,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-04",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "Daily",
     "우선순위": "높음",
     "담당지점": "마케팅1팀 총괄",
     "루틴명": "세팅검수",
@@ -505,7 +544,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-05",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "Daily",
     "우선순위": "높음",
     "담당지점": "전체",
     "루틴명": "전체 광고주 DB 전송 실패 여부",
@@ -517,7 +556,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-06",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "마케팅1팀 총괄",
     "루틴명": "검색사업부 업무 팔로업",
@@ -529,7 +568,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-07",
     "담당자": "이슬지",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "마케팅1팀 총괄",
     "루틴명": "브엑사업부 요청판 관리",
@@ -541,7 +580,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-08",
     "담당자": "김혜빈",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "플란 일산",
     "루틴명": "플란 일산 광고주 관리 (메인/서브)",
@@ -553,7 +592,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-09",
     "담당자": "김혜빈",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "다이트 대전",
     "루틴명": "다이트 대전 광고주 관리 (메인/당번)",
@@ -565,7 +604,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-10",
     "담당자": "김혜빈",
-    "주기": "일별",
+    "주기": "대직",
     "우선순위": "보통",
     "담당지점": "플란 일산",
     "루틴명": "플란 일산 광고주 관리 (서브)",
@@ -577,7 +616,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-11",
     "담당자": "김혜빈",
-    "주기": "일별",
+    "주기": "발생 시",
     "우선순위": "보통",
     "담당지점": "다이트",
     "루틴명": "다이트 모델관리",
@@ -589,7 +628,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-12",
     "담당자": "김혜빈",
-    "주기": "주간",
+    "주기": "주 1회",
     "우선순위": "보통",
     "담당지점": "",
     "루틴명": "틱톡 충전",
@@ -601,7 +640,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-13",
     "담당자": "장채운",
-    "주기": "일별",
+    "주기": "Daily",
     "우선순위": "보통",
     "담당지점": "플란 일산",
     "루틴명": "플란 일산 광고주 관리 (메인/당번)",
@@ -613,7 +652,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-14",
     "담당자": "장채운",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "다이트 창원",
     "루틴명": "다이트 창원 광고주 관리 (메인/당번)",
@@ -625,7 +664,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-15",
     "담당자": "장채운",
-    "주기": "주간",
+    "주기": "주 1회",
     "우선순위": "보통",
     "담당지점": "",
     "루틴명": "주간 기획회의 데이터 작성",
@@ -637,7 +676,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-16",
     "담당자": "장채운",
-    "주기": "일별",
+    "주기": "발생 시",
     "우선순위": "보통",
     "담당지점": "",
     "루틴명": "알림관리 이슈 해결",
@@ -649,7 +688,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-17",
     "담당자": "최지수",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "다이트 인천·대구",
     "루틴명": "다이트 광고주 관리 (메인/당번)",
@@ -661,7 +700,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-18",
     "담당자": "최지수",
-    "주기": "일별",
+    "주기": "대직",
     "우선순위": "보통",
     "담당지점": "다이트 인천·대구",
     "루틴명": "다이트 광고주 관리 (메인/당번) (대직)",
@@ -673,7 +712,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-19",
     "담당자": "최지수",
-    "주기": "주간",
+    "주기": "주 2회(화/목)",
     "우선순위": "보통",
     "담당지점": "다이트",
     "루틴명": "다이트 광고주 댓글관리",
@@ -685,7 +724,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-20",
     "담당자": "최지수",
-    "주기": "일별",
+    "주기": "발생 시",
     "우선순위": "보통",
     "담당지점": "다이트",
     "루틴명": "다이트 광고주 소명자료",
@@ -697,7 +736,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-21",
     "담당자": "김호현",
-    "주기": "일별",
+    "주기": "상시",
     "우선순위": "보통",
     "담당지점": "다이트 부산·천안",
     "루틴명": "다이트 광고주 관리 (메인/당번)",
@@ -709,7 +748,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-22",
     "담당자": "김호현",
-    "주기": "일별",
+    "주기": "대직",
     "우선순위": "보통",
     "담당지점": "다이트 부산·천안",
     "루틴명": "다이트 광고주 관리 (메인/당번) (대직)",
@@ -721,7 +760,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-23",
     "담당자": "김호현",
-    "주기": "일별",
+    "주기": "Daily",
     "우선순위": "보통",
     "담당지점": "플란",
     "루틴명": "플란 광고주 소명자료",
@@ -733,7 +772,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-24",
     "담당자": "김호현",
-    "주기": "주간",
+    "주기": "주 2회(화/목)",
     "우선순위": "보통",
     "담당지점": "플란",
     "루틴명": "플란 광고주 댓글관리",
@@ -745,7 +784,7 @@ const SEED_ROUTINES = [
   {
     "루틴ID": "r-seed-25",
     "담당자": "김호현",
-    "주기": "주간",
+    "주기": "주 1회",
     "우선순위": "보통",
     "담당지점": "",
     "루틴명": "회의록 작성하여 공지방에 공유",
@@ -775,14 +814,15 @@ function seedMock(){
   };
 }
 function loadMock(){
-  try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw){ const s=JSON.parse(raw);
+    s.routines=(s.routines||[]).map(r=>({...r, 주기:routineCycle(r)})); return s; } }catch(e){}
   // 이전 버전 이어받기: 루틴업무는 유지, 건수(루틴 체크)는 리셋, 예시 업무는 전부 이슬지 담당으로
   for(const key of ['marketing1-team-tool-v3','marketing1-team-tool-v2']){
     try{
       const old=localStorage.getItem(key);
       if(old){
         const s=JSON.parse(old);
-        s.routines = (s.routines && s.routines.length) ? s.routines : JSON.parse(JSON.stringify(SEED_ROUTINES));
+        s.routines = ((s.routines && s.routines.length) ? s.routines : JSON.parse(JSON.stringify(SEED_ROUTINES))).map(r=>({...r, 주기:routineCycle(r)}));
         s.tasks = (s.tasks||[]).map(t=>{
           const isExample = String(t.ID||'').startsWith('t-demo-') || String(t['비고']||'').includes('예시');
           return isExample ? {...t, 담당자:'이슬지'} : t;
@@ -809,7 +849,7 @@ function normalize(data){
     if(!Array.isArray(subs)){ try{ subs=JSON.parse(t['하위할일_JSON']||'[]'); }catch(e){ subs=[]; } }
     return {...t, 하위할일:subs, 등록일:String(t['등록일']||'').slice(0,10), 시작일:String(t['시작일']||t['등록일']||'').slice(0,10), 마감일:String(t['마감일']||'').slice(0,10), 선행업무ID:String(t['선행업무ID']||''), 마일스톤:String(t['마일스톤']||''), 주간핵심:String(t['주간핵심']||'')};
   });
-  state.routines = (data.routines||[]).filter(r=>String(r['활성여부']||'Y')!=='N');
+  state.routines = (data.routines||[]).filter(r=>String(r['활성여부']||'Y')!=='N').map(r=>({...r, 주기:routineCycle(r)}));
   state.checks = data.checks||[];
 }
 async function loadAll(){
@@ -851,6 +891,7 @@ const progressOf = t => !t.하위할일.length ? (t['상태']==='완료'?100:0)
   : Math.round(t.하위할일.filter(s=>s.done).length / t.하위할일.length * 100);
 const visibleTasks = () => state.tasks.filter(t=>selectedMember==='전체' || t['담당자']===selectedMember);
 const visibleRoutines = () => state.routines.filter(r=>selectedMember==='전체' || r['담당자']===selectedMember);
+const dueRoutines = (list=visibleRoutines()) => list.filter(r=>isCountedRoutine(r)&&isRoutineDueToday(r));
 const defaultMember = () => selectedMember==='전체' ? MEMBERS[0].name : selectedMember;
 
 function renderMembers(){
@@ -869,12 +910,13 @@ function renderMembers(){
 }
 
 function isChecked(r){
-  const key=periodKey(r['주기']);
+  if(!isCountedRoutine(r)) return false;
+  const key=periodKey(routineCycle(r));
   const c=state.checks.find(x=>String(x['기간키'])===key && String(x['루틴ID'])===String(r['루틴ID']));
   return c && c['완료여부']==='Y';
 }
 function renderMorning(){
-  const list=visibleRoutines().filter(r=>r['주기']==='일별').sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
+  const list=visibleRoutines().filter(isDailyRoutine).sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
   const done=list.filter(isChecked).length;
   const cnt=document.querySelector('#morningCount'); if(cnt) cnt.textContent=list.length?done+'/'+list.length+' 완료':'';
   const grid=document.querySelector('#morningGrid'); if(!grid) return;
@@ -886,33 +928,48 @@ function renderMorning(){
         <div class="meta">${esc(r['담당자'])}${r['시작시간']||r['종료시간']?' · 🕐 '+esc(r['시작시간']||'')+(r['종료시간']?'~'+esc(r['종료시간']):''):''}</div></div>
       <span class="check-label">${checked?'완료':'체크'}</span>
     </div>`;
-  }).join(''):'<div class="empty">오늘 오전(일별) 루틴이 없어요</div>';
+  }).join(''):'<div class="empty">Daily 루틴이 없어요. 상시·주간·발생 시 루틴은 아래 반복 루틴에서 봐요.</div>';
   grid.querySelectorAll('[data-morning-check]').forEach(b=>b.onclick=()=>{
     const r=state.routines.find(x=>String(x['루틴ID'])===b.dataset.morningCheck);
-    if(r) persistToggleCheck(periodKey(r['주기']), r);
+    if(r) persistToggleCheck(periodKey(routineCycle(r)), r);
   });
 }
 function renderRoutines(){
-  const cycles=['일별','주간','월간'];
+  const cycles=ROUTINE_CYCLES.filter(c=>visibleRoutines().some(r=>routineCycle(r)===c));
   $('#routineGrid').innerHTML = cycles.map(cycle=>{
-    const list=visibleRoutines().filter(r=>r['주기']===cycle).sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
-    const done=list.filter(isChecked).length;
-    const items=list.length ? list.map(r=>{
-      const checked=isChecked(r);
+    const list=visibleRoutines().filter(r=>routineCycle(r)===cycle).sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
+    const due=list.filter(r=>isCountedRoutine(r)&&isRoutineDueToday(r));
+    const done=due.filter(isChecked).length;
+    const head = cycle==='상시'||cycle==='발생 시'||cycle==='대직'
+      ? periodLabel(cycle)+' · '+list.length+'건'
+      : periodLabel(cycle)+' · '+done+'/'+due.length+' 완료';
+    const items=list.map(r=>{
+      const checked=isChecked(r), counted=isCountedRoutine(r), dueToday=isRoutineDueToday(r);
+      const movedToday = cycle==='발생 시' && state.tasks.some(t=>t['담당자']===r['담당자']&&t['업무명']===r['루틴명']&&t['마감일']===todayStr()&&String(t['비고']||'').includes('발생 시 루틴에서 이동'));
+      const left = cycle==='발생 시'
+        ? `<button class="occur-btn" data-occur-move="${esc(r['루틴ID'])}">${movedToday?'칸반에서 보기':'오늘 할 일로 옮기기'}</button>`
+        : counted
+          ? `<button class="check ${checked?'done':''}" data-check="${esc(r['루틴ID'])}" aria-label="완료 체크" ${dueToday?'':'disabled title="화·목에만 체크해요"'}>✓</button>`
+          : `<span class="cycle-tag">${esc(cycle)}</span>`;
+      const note=String(r['비고']||'').replace(/원본주기\s*[^·]+·?\s*/,'');
       return `<div class="routine">
-        <button class="check ${checked?'done':''}" data-check="${esc(r['루틴ID'])}" aria-label="완료 체크">✓</button>
-        <div class="name"><span class="${checked?'done-text':''}">${flag(r['우선순위'])} ${esc(r['루틴명'])}</span>
-          <div class="meta">${esc(r['담당자'])}${r['담당지점']?' · '+esc(r['담당지점']):''}${r['시작시간']||r['종료시간']?' · 🕐 '+esc(r['시작시간']||'')+(r['종료시간']?'~'+esc(r['종료시간']):''):''}${r['비고']?' · '+esc(r['비고']):''}</div></div>
-        <button class="icon-btn" data-edit-routine="${esc(r['루틴ID'])}">수정</button>
-        <button class="icon-btn" data-del-routine="${esc(r['루틴ID'])}">삭제</button>
+        ${left}
+        <div class="name"><span class="${checked?'done-text':''}">${flag(r['우선순위'])} ${esc(r['루틴명'])}</span><span class="cycle-tag">${esc(cycle)}</span>
+          <div class="meta">${esc(r['담당자'])}${r['담당지점']?' · '+esc(r['담당지점']):''}${r['시작시간']||r['종료시간']?' · 🕐 '+esc(r['시작시간']||'')+(r['종료시간']?'~'+esc(r['종료시간']):''):''}${note?' · '+esc(note):''}${cycle==='주 2회(화/목)'&&!dueToday?' · 오늘은 체크하는 날이 아니에요':''}${movedToday?' · 오늘 칸반으로 옮겼어요':''}</div></div>
+        <div class="actions"><button class="icon-btn" data-edit-routine="${esc(r['루틴ID'])}">수정</button>
+        <button class="icon-btn" data-del-routine="${esc(r['루틴ID'])}">삭제</button></div>
       </div>`;
-    }).join('') : '<div class="empty">등록된 루틴이 없어요</div>';
-    return `<div class="routine-col"><h3>${cycle} 루틴</h3>
-      <div class="period">${periodLabel(cycle)} · ${done}/${list.length} 완료</div>${items}</div>`;
-  }).join('');
+    }).join('');
+    return `<div class="routine-col"><h3>${esc(cycle)} 루틴</h3>
+      <div class="period">${esc(head)}</div>${items}</div>`;
+  }).join('') || '<div class="empty">등록된 루틴이 없어요</div>';
   document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{
     const r=state.routines.find(x=>String(x['루틴ID'])===b.dataset.check);
-    if(r) persistToggleCheck(periodKey(r['주기']), r);
+    if(r&&isRoutineDueToday(r)) persistToggleCheck(periodKey(routineCycle(r)), r);
+  });
+  document.querySelectorAll('[data-occur-move]').forEach(b=>b.onclick=()=>{
+    const r=state.routines.find(x=>String(x['루틴ID'])===b.dataset.occurMove);
+    if(r) moveOccurrenceToKanban(r);
   });
   document.querySelectorAll('[data-edit-routine]').forEach(b=>b.onclick=()=>openRoutineForm(b.dataset.editRoutine));
   document.querySelectorAll('[data-del-routine]').forEach(b=>b.onclick=async()=>{
@@ -920,6 +977,25 @@ function renderRoutines(){
     state.routines=state.routines.filter(r=>String(r['루틴ID'])!==b.dataset.delRoutine);
     await persistDeleteRoutine(b.dataset.delRoutine); renderAll(); toast('루틴 삭제됨');
   });
+}
+/* 발생 시 루틴: 발생하면 오늘 마감 업무로 칸반에 옮겨 바로 작업한다. 같은 날 중복 생성 방지 */
+async function moveOccurrenceToKanban(r){
+  const today=todayStr();
+  let task=state.tasks.find(t=>t['담당자']===r['담당자']&&t['업무명']===r['루틴명']&&t['마감일']===today&&String(t['비고']||'').includes('발생 시 루틴에서 이동'));
+  if(!task){
+    task={ ID:uid('t'), 담당자:r['담당자'], 우선순위:r['우선순위']||'보통',
+      담당지점:r['담당지점']||'', 업무명:r['루틴명'],
+      등록일:today, 시작일:today, 마감일:today, 선행업무ID:'', 마일스톤:'', 주간핵심:'',
+      상태:'진행중', 하위할일:[], 비고:'발생 시 루틴에서 이동 · '+today };
+    state.tasks.push(task);
+    renderAll();
+    await persistTask(task);
+    toast(r['담당자']+' 오늘 할 일로 옮겼어요 — 칸반 진행중에서 작업해요');
+  } else {
+    toast('이미 오늘 칸반에 있어요');
+  }
+  const kanban=document.querySelector('#kanban');
+  if(kanban) kanban.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function taskCard(t){
@@ -997,11 +1073,20 @@ function renderCalendar(){
   for(let i=0;i<42;i++){
     const d=new Date(start); d.setDate(start.getDate()+i);
     const key=ymd(d);
-    const list=visibleTasks().filter(t=>t['마감일']===key);
+    // 기간 업무는 시작일~마감일 사이 모든 날짜에 표시 (예: 21~24일이면 21·22·23·24일 전부)
+    const list=visibleTasks().filter(t=>{
+      const from=String(t['시작일']||t['등록일']||t['마감일']||'').slice(0,10);
+      const to=String(t['마감일']||from).slice(0,10);
+      return from && key>=from && key<=to;
+    });
     html+=`<div class="day ${d.getMonth()!==m?'other':''} ${key===todayStr()?'today':''}" data-day="${key}" title="클릭하면 이 날짜 마감 업무 추가">
       <div class="num">${d.getDate()}</div>
-      ${list.map(t=>{const n=dday(t['마감일']);return `<div class="cal-task ${t['상태']!=='완료'&&n<0?'overdue':''}">
-        ${flag(t['우선순위'])} ${esc(t['업무명'])}<br><span class="meta">${esc(t['담당자'])} · ${progressOf(t)}%</span></div>`;}).join('')}
+      ${list.map(t=>{const n=dday(t['마감일']);
+        const from=String(t['시작일']||t['등록일']||'').slice(0,10), to=String(t['마감일']||'').slice(0,10);
+        const span=from&&to&&from!==to?` · ${from.slice(5)}~${to.slice(5)}`:'';
+        const edge=key===to&&from!==to?' 마감':(key===from&&from!==to?' 시작':'');
+        return `<div class="cal-task ${t['상태']!=='완료'&&n<0?'overdue':''}">
+        ${flag(t['우선순위'])} ${esc(t['업무명'])}${edge}<br><span class="meta">${esc(t['담당자'])} · ${progressOf(t)}%${span}</span></div>`;}).join('')}
     </div>`;
   }
   $('#calendar').innerHTML=html;
@@ -1013,16 +1098,16 @@ function renderSummary(){
   const overdue=tasks.filter(t=>t['상태']!=='완료' && dday(t['마감일'])!==null && dday(t['마감일'])<0).length;
   const soon=tasks.filter(t=>t['상태']!=='완료' && dday(t['마감일'])>=0 && dday(t['마감일'])<=3).length;
   const done=tasks.filter(t=>t['상태']==='완료').length;
-  const routines=visibleRoutines(), rDone=routines.filter(isChecked).length;
+  const routines=dueRoutines(), rDone=routines.filter(isChecked).length;
   $('#summaryCards').innerHTML=[
     ['전체 업무',tasks.length+'건'],['완료',done+'건'],
     ['지연',overdue+'건'],['3일 내 마감',soon+'건'],
-    ['이번 기간 루틴',`${rDone}/${routines.length}`]
+    ['오늘·이번 주 루틴',`${rDone}/${routines.length}`]
   ].map(([k,v])=>`<div class="sum"><div class="meta">${k}</div><div class="big">${v}</div></div>`).join('');
   $('#summaryTable').innerHTML=`<table><thead><tr><th>담당자</th><th>담당 지점</th><th>업무</th><th>완료</th><th>지연</th><th>평균 진행률</th><th>루틴 완료</th></tr></thead><tbody>${
     MEMBERS.map(mem=>{
       const ts=state.tasks.filter(t=>t['담당자']===mem.name);
-      const rs=state.routines.filter(r=>r['담당자']===mem.name);
+      const rs=dueRoutines(state.routines.filter(r=>r['담당자']===mem.name));
       const avg=ts.length?Math.round(ts.reduce((a,t)=>a+progressOf(t),0)/ts.length):0;
       return `<tr><td><strong>${esc(mem.name)}</strong></td><td>${esc(mem.branch)}</td><td>${ts.length}</td>
         <td>${ts.filter(t=>t['상태']==='완료').length}</td>
@@ -1053,7 +1138,7 @@ function renderBoardSummary(){
   const tasks=visibleTasks(), open=tasks.filter(t=>t['상태']!=='완료');
   const overdue=open.filter(t=>dday(t['마감일'])!==null&&dday(t['마감일'])<0);
   const dueToday=open.filter(t=>dday(t['마감일'])===0);
-  const morning=visibleRoutines().filter(r=>r['주기']==='일별');
+  const morning=visibleRoutines().filter(isDailyRoutine);
   const mDone=morning.filter(isChecked).length;
   const donePct=tasks.length?Math.round(tasks.filter(t=>t['상태']==='완료').length/tasks.length*100):0;
   const mPct=morning.length?Math.round(mDone/morning.length*100):0;
@@ -1093,7 +1178,7 @@ function renderAttention(){
   open.filter(t=>t['우선순위']==='높음'&&!(dday(t['마감일'])!==null&&dday(t['마감일'])<=1))
     .forEach(t=>items.push({cls:'warn',tag:'높은 우선순위',t}));
   open.filter(t=>!t['마감일']).forEach(t=>items.push({cls:'info',tag:'마감일 없음',t}));
-  const morning=visibleRoutines().filter(r=>r['주기']==='일별'&&!isChecked(r));
+  const morning=visibleRoutines().filter(r=>isDailyRoutine(r)&&!isChecked(r));
   $('#attentionCount').textContent=items.length?items.length+'건':'';
   let html=items.slice(0,8).map(({cls,tag,t})=>`<button class="attn-item ${cls}" data-attn-open="${esc(t.ID)}">
     <span class="attn-tag">${esc(tag)}</span><span class="grow"><strong>${esc(t['업무명'])}</strong>
@@ -1192,12 +1277,12 @@ function renderWeekly(){
   const rows=MEMBERS.map(m=>{
     const ts=weekTasks.filter(t=>t['담당자']===m.name);
     const done=ts.filter(t=>t['상태']==='완료').length;
-    const rs=state.routines.filter(r=>r['담당자']===m.name);
+    const rs=dueRoutines(state.routines.filter(r=>r['담당자']===m.name));
     const rDone=rs.filter(isChecked).length;
     const pctv=ts.length?Math.round(done/ts.length*100):0;
     return `<div class="stat-row"><strong>${esc(m.name)}</strong>
       <div class="bar"><i style="width:${pctv}%"></i></div>
-      <span>마감 ${ts.length} · 완료 ${done} · 루틴 ${rDone}/${rs.length}</span></div>`;
+      <span>마감 ${ts.length} · 완료 ${done} · 오늘·이번 주 루틴 ${rDone}/${rs.length}</span></div>`;
   }).join('');
   $('#weeklyStats').innerHTML=
     `<div class="sub" style="margin-bottom:12px">이번 주 ${esc(mon)} ~ ${esc(sun)} · 마감 업무 ${weekTasks.length}건 중 완료 ${weekTasks.filter(t=>t['상태']==='완료').length}건</div>`+rows+
@@ -1210,7 +1295,7 @@ function renderWeekly(){
 /* ===== 월별 개인 업무트리 + 이번 주/이번 달 총합 (KPI 기준) =====
    KPI 출처: 2026_Q4_마케팅1팀_KPI > 마케팅1팀 탭 개인목표
    - 일 세팅건 10건 이상 / 주 5회 소재 기획(일반 4+크리에이티브 1) / 주 1회 랜딩 기획(수정 제외)
-   - 루틴 목표는 루틴업무_마1 원본 주기 기준: Daily·상시=평일마다, 주1회=1, 주2회(화/목)=2, 대직·발생 시=목표 제외
+   - 루틴 목표는 루틴업무_마1 원본 주기 기준: Daily=평일마다, 주 1회=주마다 1, 주 2회(화/목)=화·목 날짜 수, 상시·대직·발생 시=목표 제외
    - 평일 기준이라 공휴일은 반영하지 않음. 건수는 2027-01-01부터 집계(그 이전은 리셋), 루틴업무는 유지 */
 const KPI = { settingPerDay:10, creativePerWeek:5, landingPerWeek:1 };
 let treeOpen = {}; // key -> bool, 렌더 후에도 펼침 상태 유지
@@ -1251,10 +1336,11 @@ function settingDaily(){
   Object.values(out).forEach(list=>list.sort((a,b)=>a.date.localeCompare(b.date)));
   return out;
 }
-function routineCycleRaw(r){
-  const note=String(r['비고']||'');
-  const m=note.match(/원본주기\s*([^·]+)/);
-  return m?m[1].trim():r['주기'];
+function routineCycleRaw(r){ return routineCycle(r); }
+function countDowBetween(start,end,dows){
+  let n=0; const d=new Date(start+'T00:00:00'), last=new Date(end+'T00:00:00');
+  while(d<=last){ if(dows.includes(d.getDay()))n++; d.setDate(d.getDate()+1); }
+  return n;
 }
 function routineExpected(member,start,end){
   if(start<BOARD_START) start=BOARD_START;
@@ -1264,16 +1350,18 @@ function routineExpected(member,start,end){
   const weeks=Math.max(0,Math.round((new Date(mondayOf(upto))-new Date(mondayOf(start)))/604800000)+1);
   let total=0;
   state.routines.filter(r=>r['담당자']===member).forEach(r=>{
-    const raw=routineCycleRaw(r);
-    if(/대직|발생/.test(raw)) return;
-    if(/주\s*2회/.test(raw)) total+=2*weeks;
-    else if(/주\s*1회|주간/.test(raw)) total+=weeks;
-    else if(/월/.test(raw)) total+=1;
-    else total+=wd; // Daily·상시·일별
+    const c=routineCycle(r);
+    if(c==='Daily') total+=wd;
+    else if(c==='주 1회') total+=weeks;
+    else if(c==='주 2회(화/목)') total+=countDowBetween(start,upto,[2,4]);
+    else if(c==='월간') total+=1;
+    // 상시·발생 시·대직은 체크 목표에서 제외
   });
   return total;
 }
 function checkDateOf(c){
+  const ts=String(c['체크시각']||'').slice(0,10);
+  if(/^\d{4}-\d{2}-\d{2}$/.test(ts)) return ts;
   const key=String(c['기간키']||'');
   if(/^\d{4}-\d{2}-\d{2}$/.test(key)) return key;
   const wm=key.match(/^(\d{4})-W(\d{2})$/);
@@ -1293,7 +1381,7 @@ function memberChecks(member){
         name:r?r['루틴명']:'(삭제된 루틴)', cycle:r?routineCycleRaw(r):'',
         key:String(c['기간키']||''), date:checkDateOf(c),
         monthly:/^\d{4}-\d{2}$/.test(String(c['기간키']||''))};
-    }).filter(x=>x.member===member&&x.date&&x.date>=BOARD_START); // 1월 이전 체크 건수는 리셋
+    }).filter(x=>x.member===member&&x.date&&x.date>=BOARD_START&&x.routine&&isCountedRoutine(x.routine)); // 1월 이전·상시/발생 시/대직 체크는 목표 집계 제외
 }
 function goalStats(member,start,end,settingMap){
   if(start<BOARD_START) start=BOARD_START; // KPI 목표·달성 모두 2027년 1월 시작 기준
@@ -1470,7 +1558,7 @@ function openRoutineForm(id){
   $('#r-id').value=r?r['루틴ID']:'';
   $('#r-title').value=r?r['루틴명']:'';
   $('#r-member').value=r?r['담당자']:defaultMember();
-  $('#r-cycle').value=r?r['주기']:'일별';
+  $('#r-cycle').value=r?routineCycle(r):'Daily';
   $('#r-priority').value=r?r['우선순위']:'보통';
   $('#r-branch').value=r?r['담당지점']||'':'';
   $('#r-start').value=r?String(r['시작시간']||'').slice(0,5):'';
@@ -1486,6 +1574,7 @@ $('#routineForm').addEventListener('submit', async e=>{
     우선순위:$('#r-priority').value, 담당지점:$('#r-branch').value.trim(),
     루틴명:$('#r-title').value.trim(), 활성여부:'Y',
     시작시간:$('#r-start').value, 종료시간:$('#r-end').value, 비고:$('#r-note').value.trim() };
+  r['비고']=/원본주기/.test(r['비고']) ? r['비고'].replace(/원본주기\s*[^·]+/,'원본주기 '+r['주기']+' ') : r['비고'];
   if(r['시작시간']&&r['종료시간']&&r['종료시간']<r['시작시간']){ toast('종료 시간이 시작 시간보다 빨라요'); return; }
   if(existing) Object.assign(existing,r); else state.routines.push(r);
   $('#routineDialog').close(); renderAll();
@@ -1530,7 +1619,7 @@ async function loadExternal(){
       {branch:'다이트 대전',main:'김혜빈',sub:'김호현'},{branch:'다이트 천안',main:'김호현',sub:'장채운'},
       {branch:'다이트 부산',main:'김호현',sub:'김혜빈'},{branch:'다이트 인천',main:'최지수',sub:'김혜빈'},
       {branch:'다이트 대구',main:'최지수',sub:'장채운'}],
-      routines:SEED_ROUTINES.map(r=>({member:r['담당자'],cycle:r['비고'].replace('원본주기 ','').split(' · ')[0],name:r['루틴명'],deputy1:(r['비고'].split('대직 ')[1]||'-'),deputy2:'-'}))},
+      routines:SEED_ROUTINES.map(r=>({member:r['담당자'],cycle:routineCycle(r),name:r['루틴명'],deputy1:(r['비고'].split('대직 ')[1]||'-'),deputy2:'-'}))},
       settingLog:{latestDate:'미리보기',counts:[],byMember:{},today:[]}};
     renderExternal();
   }catch(e){ body.innerHTML='<p class="sub">불러오기 실패: '+esc2(e.message||e)+' — 배포 계정이 두 원본 시트에 접근 가능한지 확인하세요.</p>'; }
@@ -1559,7 +1648,7 @@ function renderExternal(){
 async function importRoutines(){
   if(!externalData||!externalData.routineSheet) return;
   const me=selectedMember==='전체'?null:selectedMember;
-  const cyc=c=>/Daily|일/.test(c)?'일별':/주/.test(c)?'주간':/월/.test(c)?'월간':'일별';
+  const cyc=c=>normalizeCycle(c); // 원본 주기 그대로 (상시/발생 시/대직을 일별로 뭉개지 않음)
   let added=0;
   for(const r of externalData.routineSheet.routines){
     if(me&&r.member!==me) continue;
