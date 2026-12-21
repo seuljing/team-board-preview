@@ -99,18 +99,29 @@
   .chip{background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:34px}
   .chip:hover{background:var(--surface2)}
 
-  /* 캘린더 */
-  .cal-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  /* 캘린더: 기간 업무는 날짜 칸을 가로지르는 이어진 막대(주 단위), 팀원별 색상 */
+  .cal-head{display:flex;align-items:center;gap:14px;margin-bottom:10px;flex-wrap:wrap}
   .cal-head h2{margin:0}
+  .cal-legend{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:12px}
+  .cal-legend .lg{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+  .cal-legend .dot{width:14px;height:14px;border-radius:4px;flex:0 0 14px}
+  .cal-legend input[type=color]{width:26px;height:26px;padding:0;border:1px solid #d7dce3;border-radius:7px;background:#fff;cursor:pointer}
+  .cal-legend .hint{font-size:12px;color:var(--muted);font-weight:400}
   .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
   .dow{text-align:center;font-size:12px;color:var(--muted);padding:6px 0}
+  .cal-week{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
   .day{background:var(--surface);border-radius:10px;min-height:104px;padding:8px;cursor:pointer}
   .day.other{opacity:.38}
   .day.today{background:var(--surface2);outline:2px solid var(--navy)}
-  .day .num{font-weight:700;font-size:13px;margin-bottom:6px}
-  .cal-task{background:#fff;border-radius:7px;padding:5px 7px;font-size:12px;margin-bottom:5px;line-height:1.35}
-  .cal-task.overdue{background:#fdf1f1}
-  @media(max-width:700px){.day{min-height:76px;padding:5px}.cal-task{font-size:11px}}
+  .day .num{font-weight:700;font-size:13px}
+  .cal-bar{position:absolute;height:24px;border-radius:7px;padding:3px 9px;font-size:12px;font-weight:700;
+    line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-align:left;z-index:2}
+  .cal-bar:hover{filter:brightness(.96)}
+  .cal-bar.done{opacity:.5;text-decoration:line-through}
+  .cal-bar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
+  .cal-bar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
+  .member .mdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  @media(max-width:700px){.day{min-height:84px;padding:5px}.cal-bar{font-size:11px;padding:3px 6px}}
 
   /* 요약 */
   .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
@@ -320,7 +331,8 @@
       <button class="ghost" id="nextMonth">다음 ›</button>
       <button class="ghost" id="thisMonth">이번 달</button>
     </div>
-    <div class="sub" style="margin-bottom:10px">기간 업무는 시작일~마감일 사이 모든 날짜에 표시돼요. 날짜를 누르면 그 날짜가 마감일인 업무를 바로 추가할 수 있어요.</div>
+    <div class="sub" style="margin-bottom:10px">기간 업무는 시작일부터 마감일까지 이어진 막대로 표시돼요. 날짜를 누르면 그 날짜가 마감일인 업무를 바로 추가할 수 있어요.</div>
+    <div class="cal-legend" id="calLegend" aria-label="팀원 색상 범례"></div>
     <div class="cal" id="calendar"></div>
   </main>
 
@@ -412,6 +424,18 @@ const BOARD_START = '2027-01-01'; // 2027년 1월부터 시작 — 그 이전 �
 const LS_KEY = 'marketing1-team-tool-v4-jan'; // v4: 1월 시작 리셋 — 루틴은 이어받고 건수/체크는 리셋, 예시 업무는 이슬지 담당으로
 
 let state = { tasks:[], routines:[], checks:[] };
+/* 팀원별 색상: 기본값 + 색상 선택 UI로 바꾸면 이 브라우저에 저장(localStorage) */
+const MEMBER_COLOR_DEFAULTS={'이슬지':'#1e3a5f','장채운':'#0f766e','김혜빈':'#be185d','최지수':'#b45309','김호현':'#6d28d9'};
+let memberColors={...MEMBER_COLOR_DEFAULTS};
+try{ const saved=JSON.parse(localStorage.getItem('m1-member-colors')||'{}');
+  Object.keys(memberColors).forEach(n=>{ if(/^#[0-9a-f]{6}$/i.test(saved[n]||'')) memberColors[n]=saved[n]; }); }catch(e){}
+function saveMemberColors(){ try{ localStorage.setItem('m1-member-colors',JSON.stringify(memberColors)); }catch(e){} }
+function memberColor(name){ return memberColors[name]||'#1e3a5f'; }
+function lighten(hex,ratio=0.82){ // 흰색과 섞어 막대 배경색 만들기
+  const n=parseInt(hex.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  const mix=v=>Math.round(v+(255-v)*ratio);
+  return '#'+[mix(r),mix(g),mix(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+}
 let selectedMember = localStorage.getItem('m1-selected-member') || '전체';
 let calCursor = new Date(); calCursor.setDate(1);
 if(new Date() < new Date(2027,0,1)) calCursor = new Date(2027, 0, 1); // 1월 시작 전에는 2027년 1월 달력부터
@@ -898,7 +922,7 @@ function renderMembers(){
   const names=['전체',...MEMBERS.map(m=>m.name)];
   $('#members').innerHTML = names.map(n=>{
     const m=MEMBERS.find(x=>x.name===n);
-    return `<button class="member ${selectedMember===n?'on':''}" data-member="${esc(n)}">${esc(n)}${m?`<small>${esc(m.branch)}</small>`:''}</button>`;
+    return `<button class="member ${selectedMember===n?'on':''}" data-member="${esc(n)}">${m?`<span class="mdot" style="background:${memberColor(n)}"></span>`:''}${esc(n)}${m?`<small>${esc(m.branch)}</small>`:''}</button>`;
   }).join('');
   document.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
     selectedMember=b.dataset.member;
@@ -1065,32 +1089,63 @@ function bindTaskEvents(){
   });
 }
 
+function renderCalLegend(){
+  const box=document.querySelector('#calLegend'); if(!box) return;
+  box.innerHTML=MEMBERS.map(m=>`<span class="lg"><span class="dot" style="background:${memberColor(m.name)}"></span>${esc(m.name)}
+    <input type="color" data-member-color="${esc(m.name)}" value="${memberColor(m.name)}" title="${esc(m.name)} 색상 바꾸기" aria-label="${esc(m.name)} 색상 바꾸기"></span>`).join('')
+    +'<span class="hint">색상 칸을 누르면 팀원 색을 바꿀 수 있어요 (이 브라우저에 저장)</span>';
+  box.querySelectorAll('[data-member-color]').forEach(inp=>{
+    inp.oninput=()=>{ memberColors[inp.dataset.memberColor]=inp.value; saveMemberColors(); renderMembers(); renderCalendar(); };
+  });
+}
 function renderCalendar(){
+  renderCalLegend();
   const y=calCursor.getFullYear(), m=calCursor.getMonth();
   $('#calTitle').textContent=`${y}년 ${m+1}월`;
   const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+  const tasks=visibleTasks().map(t=>{
+    const from=String(t['시작일']||t['등록일']||t['마감일']||'').slice(0,10);
+    const to=String(t['마감일']||from).slice(0,10);
+    return from?{t,from,to:to<from?from:to}:null;
+  }).filter(Boolean);
   let html=['일','월','화','수','목','금','토'].map(d=>`<div class="dow">${d}</div>`).join('');
-  for(let i=0;i<42;i++){
-    const d=new Date(start); d.setDate(start.getDate()+i);
-    const key=ymd(d);
-    // 기간 업무는 시작일~마감일 사이 모든 날짜에 표시 (예: 21~24일이면 21·22·23·24일 전부)
-    const list=visibleTasks().filter(t=>{
-      const from=String(t['시작일']||t['등록일']||t['마감일']||'').slice(0,10);
-      const to=String(t['마감일']||from).slice(0,10);
-      return from && key>=from && key<=to;
+  for(let w=0;w<6;w++){
+    const weekStart=new Date(start); weekStart.setDate(start.getDate()+w*7);
+    const ws=ymd(weekStart), we=ymd(new Date(weekStart.getTime()+6*86400000));
+    // 이번 주와 겹치는 업무를 주 구간으로 잘라 이어진 막대로, 겹치면 아래 줄(lane)에 쌓는다
+    const segs=tasks.filter(x=>x.from<=we&&x.to>=ws)
+      .map(x=>{ const segFrom=x.from<ws?ws:x.from, segTo=x.to>we?we:x.to;
+        const col=Math.round((new Date(segFrom+'T00:00:00')-new Date(ws+'T00:00:00'))/86400000);
+        const span=Math.round((new Date(segTo+'T00:00:00')-new Date(segFrom+'T00:00:00'))/86400000)+1;
+        return {...x,segFrom,segTo,col,span,lane:0}; })
+      .sort((a,b)=>a.col-b.col||b.span-a.span);
+    const laneEnds=[];
+    segs.forEach(seg=>{
+      let lane=laneEnds.findIndex(endCol=>endCol<seg.col);
+      if(lane<0){ lane=laneEnds.length; laneEnds.push(-1); }
+      seg.lane=lane; laneEnds[lane]=seg.col+seg.span-1;
     });
-    html+=`<div class="day ${d.getMonth()!==m?'other':''} ${key===todayStr()?'today':''}" data-day="${key}" title="클릭하면 이 날짜 마감 업무 추가">
-      <div class="num">${d.getDate()}</div>
-      ${list.map(t=>{const n=dday(t['마감일']);
-        const from=String(t['시작일']||t['등록일']||'').slice(0,10), to=String(t['마감일']||'').slice(0,10);
-        const span=from&&to&&from!==to?` · ${from.slice(5)}~${to.slice(5)}`:'';
-        const edge=key===to&&from!==to?' 마감':(key===from&&from!==to?' 시작':'');
-        return `<div class="cal-task ${t['상태']!=='완료'&&n<0?'overdue':''}">
-        ${flag(t['우선순위'])} ${esc(t['업무명'])}${edge}<br><span class="meta">${esc(t['담당자'])} · ${progressOf(t)}%${span}</span></div>`;}).join('')}
-    </div>`;
+    const lanes=Math.max(1,laneEnds.length);
+    const minH=Math.max(104,34+lanes*28);
+    let days='';
+    for(let i=0;i<7;i++){
+      const d=new Date(weekStart); d.setDate(weekStart.getDate()+i);
+      const key=ymd(d);
+      days+=`<div class="day ${d.getMonth()!==m?'other':''} ${key===todayStr()?'today':''}" data-day="${key}" style="min-height:${minH}px" title="클릭하면 이 날짜 마감 업무 추가"><div class="num">${d.getDate()}</div></div>`;
+    }
+    const bars=segs.map(seg=>{
+      const t=seg.t, color=memberColor(t['담당자']);
+      const overdue=t['상태']!=='완료'&&dday(t['마감일'])!==null&&dday(t['마감일'])<0;
+      const label=(seg.from<ws?'‹ ':'')+t['업무명']+' · '+t['담당자']+(seg.to>we?' ›':'');
+      return `<button class="cal-bar ${t['상태']==='완료'?'done':''} ${seg.from<ws?'cont-l':''} ${seg.to>we?'cont-r':''}"
+        data-cal-task="${esc(t.ID)}" title="${esc(t['업무명'])} · ${esc(t['담당자'])} · ${esc(seg.from)}~${esc(seg.to)} · 진행률 ${progressOf(t)}%${overdue?' · 지연':''}"
+        style="left:calc(${seg.col}/7*100% + 4px);width:calc(${seg.span}/7*100% - 8px);top:${32+seg.lane*28}px;background:${lighten(color)};color:${color};border-left:4px solid ${color}">${esc(label)}</button>`;
+    }).join('');
+    html+=`<div class="cal-week">${days}${bars}</div>`;
   }
   $('#calendar').innerHTML=html;
   document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>openTaskForm(null, el.dataset.day));
+  document.querySelectorAll('[data-cal-task]').forEach(el=>el.onclick=e=>{ e.stopPropagation(); openTaskForm(el.dataset.calTask); });
 }
 
 function renderSummary(){
