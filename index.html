@@ -130,6 +130,64 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
     padding:12px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
   .toast.show{opacity:1}
+
+  /* 요약 카드 + 프로그레스 */
+  .board-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+  .bsum{background:var(--surface);border-radius:var(--radius);padding:16px 18px}
+  .bsum .big{font-size:28px;font-weight:800;letter-spacing:-.06em;color:var(--navy);line-height:1.15}
+  .bsum .big.red{color:var(--red)}
+  .bsum .bar{margin:10px 0 5px}
+  /* 주간 Top5 / 확인 필요한 일 */
+  .top5{background:#eef2fb;border-radius:var(--radius);padding:18px}
+  .top5 ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .top5 li{display:flex;gap:12px;align-items:center;background:#fff;border-radius:10px;padding:12px 14px;cursor:pointer}
+  .rank{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800}
+  .top5 .grow,.attn .grow{flex:1;min-width:0}
+  .pin{background:var(--surface);border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;white-space:nowrap}
+  .pin.on{background:var(--navy);color:#fff}
+  .attn{display:grid;gap:8px}
+  .attn-item{display:flex;gap:10px;align-items:center;background:#fdf1f1;border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+  .attn-item.warn{background:#fdf8e7}
+  .attn-item.info{background:var(--surface)}
+  .attn-tag{font-weight:800;font-size:12px;white-space:nowrap;color:var(--red)}
+  .attn-item.warn .attn-tag{color:#9a7400}.attn-item.info .attn-tag{color:var(--navy)}
+  /* 세그먼트 컨트롤 (담당자 전환) */
+  .members{background:var(--surface);border-radius:14px;padding:5px;width:fit-content;max-width:100%}
+  .member{background:transparent;border-radius:10px;padding:9px 16px}
+  .member.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.10)}
+  .segment{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border-radius:11px;padding:4px;width:fit-content;max-width:100%}
+  .segment button{padding:8px 14px;border-radius:8px;font-weight:600;min-height:38px}
+  .segment button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.10)}
+  /* 간트차트 */
+  .gantt-wrap{overflow-x:auto;background:var(--surface);border-radius:var(--radius);padding:16px}
+  .gantt{min-width:760px;position:relative}
+  .g-head,.g-row{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:center}
+  .g-head{font-size:11px;color:var(--muted);margin-bottom:8px}
+  .g-days{position:relative;height:18px}
+  .g-days span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .g-row{margin-bottom:8px}
+  .g-label{font-size:13px;font-weight:600;line-height:1.3;word-break:keep-all}
+  .g-label small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+  .g-track{position:relative;height:34px;background:#fff;border-radius:9px}
+  .g-bar{position:absolute;top:5px;height:24px;background:#c9d6ee;border-radius:7px;cursor:grab;touch-action:none;overflow:hidden;min-width:14px}
+  .g-bar:active{cursor:grabbing}
+  .g-bar .fill{position:absolute;inset:0 auto 0 0;background:var(--navy);opacity:.85}
+  .g-bar .g-txt{position:relative;z-index:1;color:#12233d;font-size:11px;font-weight:700;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g-bar.done{opacity:.55}.g-bar.overdue{background:#f3caca}
+  .g-handle{position:absolute;top:0;width:12px;height:100%;cursor:ew-resize;z-index:2}
+  .g-handle.l{left:0}.g-handle.r{right:0}
+  .g-mile{position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:15px;height:15px;background:var(--red);border:2px solid #fff;border-radius:3px;z-index:3;cursor:pointer}
+  .g-today{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:4;pointer-events:none}
+  .g-today::before{content:'오늘';position:absolute;top:-2px;left:4px;color:var(--red);font-size:11px;font-weight:800;white-space:nowrap}
+  /* 아코디언 + 주간 통계 */
+  details.acc{background:var(--surface);border-radius:var(--radius);padding:6px 18px 14px}
+  details.acc>summary{cursor:pointer;font-size:16px;font-weight:700;letter-spacing:-.06em;padding:12px 0;list-style:none}
+  details.acc>summary::-webkit-details-marker{display:none}
+  details.acc>summary::after{content:'펼치기 ▾';float:right;font-size:12px;color:var(--muted);font-weight:600}
+  details.acc[open]>summary::after{content:'접기 ▴'}
+  .stat-row{display:grid;grid-template-columns:64px 1fr 92px;gap:12px;align-items:center;margin-bottom:10px;font-size:13px}
+  .stat-row .bar{margin:0}
+  @media(max-width:640px){.g-head,.g-row{grid-template-columns:120px 1fr}.stat-row{grid-template-columns:52px 1fr 76px}}
   .hidden{display:none!important}
 </style>
 </head>
@@ -159,17 +217,44 @@
   </div>
 
   <main id="view-board">
+    <section>
+      <div class="sec-head"><h2>오늘 한눈에</h2><span class="check-label" id="boardSummaryNote"></span></div>
+      <div class="board-summary" id="boardSummary"></div>
+    </section>
+    <section class="top5">
+      <div class="sec-head"><h2>주간 Top 5 — 이번 주 핵심 5개</h2><span class="check-label">고정하면 맨 위로</span></div>
+      <div id="top5List"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>확인 필요한 일</h2><span class="check-label" id="attentionCount"></span></div>
+      <div class="attn" id="attentionList"></div>
+    </section>
     <section class="morning">
       <div class="sec-head"><h2>오늘 오전 루틴 — 완료하면 체크</h2><span class="check-label" id="morningCount"></span></div>
       <div id="morningGrid"></div>
     </section>
     <section>
-      <div class="sec-head"><h2>반복 루틴</h2><button class="ghost" id="addRoutineBtn">+ 루틴 등록</button></div>
-      <div class="routine-grid" id="routineGrid"></div>
+      <div class="sec-head"><h2>간트차트 — 막대를 끌면 날짜가 바뀌어요</h2></div>
+      <div class="segment" id="ganttFilter" aria-label="간트 담당자 필터" style="margin-bottom:12px"></div>
+      <div class="sub" style="margin-bottom:10px">막대 이동 = 시작·마감 같이 이동 · 양끝 끌기 = 기간 조정 · 선행 업무가 밀리면 뒤 업무도 같이 밀려요 · ◆ 마일스톤 · 빨간 선 = 오늘</div>
+      <div class="gantt-wrap"><div class="gantt" id="gantt"></div></div>
     </section>
     <section>
       <div class="sec-head"><h2>업무 칸반</h2><button class="ghost" id="addTaskBtn">+ 업무 상세 등록</button></div>
       <div class="kanban" id="kanban"></div>
+    </section>
+    <section>
+      <details class="acc" open>
+        <summary>반복 루틴</summary>
+        <div style="text-align:right;margin-bottom:10px"><button class="ghost" id="addRoutineBtn">+ 루틴 등록</button></div>
+        <div class="routine-grid" id="routineGrid"></div>
+      </details>
+    </section>
+    <section>
+      <details class="acc">
+        <summary>회의 · 주간 통계</summary>
+        <div id="weeklyStats"></div>
+      </details>
     </section>
   </main>
 
@@ -207,7 +292,15 @@
   <div class="field"><label>담당 지점</label><input id="f-branch" placeholder="예: 플란 일산"></div>
   <div class="row2">
     <div class="field"><label>등록일</label><input type="date" id="f-created"></div>
+    <div class="field"><label>시작일 (간트)</label><input type="date" id="f-start"></div>
+  </div>
+  <div class="row2">
     <div class="field"><label>마감일</label><input type="date" id="f-due"></div>
+    <div class="field"><label>선행 업무 (밀리면 같이 밀림)</label><select id="f-dep"><option value="">없음</option></select></div>
+  </div>
+  <div class="row2">
+    <label class="sub-item"><input type="checkbox" id="f-mile"> <span>◆ 마일스톤</span></label>
+    <label class="sub-item"><input type="checkbox" id="f-top5"> <span>주간 Top 5 고정</span></label>
   </div>
   <div class="row2">
     <div class="field"><label>상태</label>
@@ -257,7 +350,7 @@ const MEMBERS = [
   {name:'김호현', branch:'다이트 부산·천안'}
 ];
 const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-const LS_KEY = 'marketing1-team-tool-v2'; // v2: 원본 루틴 25건 반영 — 기존 미리보기 캐시 무효화
+const LS_KEY = 'marketing1-team-tool-v3'; // v3: 간트/Top5 — v2 데이터는 그대로 이어받음
 
 let state = { tasks:[], routines:[], checks:[] };
 let selectedMember = localStorage.getItem('m1-selected-member') || '전체';
@@ -613,7 +706,11 @@ function seedMock(){
     tasks:[
       {ID:uid('t'),담당자:'이슬지',우선순위:'높음',담당지점:'전체',업무명:'영업회의 자료 집계',등록일:t,마감일:soon,상태:'진행중',
        하위할일:[{text:'지점별 수치 모으기',done:true},{text:'전주 대비 정리',done:false}],비고:'예시 데이터'},
-      {ID:uid('t'),담당자:'장채운',우선순위:'보통',담당지점:'플란 일산',업무명:'소재 리뷰 반영',등록일:t,마감일:past,상태:'할 일',하위할일:[],비고:'예시 데이터'}
+      {ID:uid('t'),담당자:'장채운',우선순위:'보통',담당지점:'플란 일산',업무명:'소재 리뷰 반영',등록일:t,마감일:past,상태:'할 일',하위할일:[],비고:'예시 데이터'},
+      {ID:'t-demo-1',담당자:'장채운',우선순위:'높음',담당지점:'플란 일산',업무명:'소재 기획',등록일:t,시작일:t,마감일:ymd(new Date(Date.now()+3*86400000)),상태:'진행중',하위할일:[{text:'레퍼런스 모으기',done:true},{text:'문구 확정',done:false}],비고:'예시 · 간트에서 끌어보세요',주간핵심:'Y'},
+      {ID:'t-demo-2',담당자:'장채운',우선순위:'높음',담당지점:'플란 일산',업무명:'심의 제출',등록일:t,시작일:ymd(new Date(Date.now()+4*86400000)),마감일:ymd(new Date(Date.now()+6*86400000)),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-1'},
+      {ID:'t-demo-3',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'세팅 완료 · 라이브',등록일:t,시작일:ymd(new Date(Date.now()+7*86400000)),마감일:ymd(new Date(Date.now()+7*86400000)),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-2',마일스톤:'Y'},
+      {ID:'t-demo-4',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'주간 기획회의',등록일:t,시작일:t,마감일:soon,상태:'진행중',하위할일:[],비고:'예시'}
     ],
     routines: JSON.parse(JSON.stringify(SEED_ROUTINES)),
     checks:[]
@@ -621,6 +718,8 @@ function seedMock(){
 }
 function loadMock(){
   try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  try{ const old=localStorage.getItem('marketing1-team-tool-v2');
+    if(old){ const s=JSON.parse(old); saveMock(s); return s; } }catch(e){}
   const s=seedMock(); saveMock(s); return s;
 }
 function saveMock(s=state){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){} }
@@ -636,7 +735,7 @@ function normalize(data){
   state.tasks = (data.tasks||[]).map(t=>{
     let subs=t['하위할일'];
     if(!Array.isArray(subs)){ try{ subs=JSON.parse(t['하위할일_JSON']||'[]'); }catch(e){ subs=[]; } }
-    return {...t, 하위할일:subs, 등록일:String(t['등록일']||'').slice(0,10), 마감일:String(t['마감일']||'').slice(0,10)};
+    return {...t, 하위할일:subs, 등록일:String(t['등록일']||'').slice(0,10), 시작일:String(t['시작일']||t['등록일']||'').slice(0,10), 마감일:String(t['마감일']||'').slice(0,10), 선행업무ID:String(t['선행업무ID']||''), 마일스톤:String(t['마일스톤']||''), 주간핵심:String(t['주간핵심']||'')};
   });
   state.routines = (data.routines||[]).filter(r=>String(r['활성여부']||'Y')!=='N');
   state.checks = data.checks||[];
@@ -669,7 +768,7 @@ async function persistToggleCheck(key, routine){
   const found = state.checks.find(c=>String(c['기간키'])===key && String(c['루틴ID'])===String(routine['루틴ID']));
   if(found) found['완료여부'] = found['완료여부']==='Y' ? 'N' : 'Y';
   else state.checks.push({기간키:key, 루틴ID:routine['루틴ID'], 담당자:routine['담당자'], 완료여부:'Y', 체크시각:new Date().toISOString()});
-  renderMorning(); renderRoutines(); renderSummary();
+  renderAll();
   if(IN_GAS){ try{ await gasCall('toggleRoutineCheck', key, routine['루틴ID'], routine['담당자']); }catch(e){ toast('체크 저장 실패'); loadAll(); } }
   else saveMock();
 }
@@ -764,7 +863,7 @@ function taskCard(t){
       <div class="title ${t['상태']==='완료'?'done-text':''}">${esc(t['업무명'])}</div>
       ${dd?`<span class="dday ${dd.cls}">${dd.text}</span>`:''}</div>
     <div class="meta">${esc(t['담당자'])}${t['담당지점']?' · '+esc(t['담당지점']):''}
-      · 등록 ${esc(t['등록일']||'-')}${t['마감일']?' → 마감 '+esc(t['마감일']):''}${t['비고']?' · '+esc(t['비고']):''}</div>
+      · 등록 ${esc(t['등록일']||'-')}${t['마감일']?' → 마감 '+esc(t['마감일']):''}${t['마일스톤']==='Y'?' · ◆ 마일스톤':''}${t['주간핵심']==='Y'?' · 주간 Top 5':''}${t['비고']?' · '+esc(t['비고']):''}</div>
     <div class="bar"><i style="width:${p}%"></i></div>
     <div class="progress-txt">진행률 ${p}%${t.하위할일.length?` (하위 할 일 ${doneCount}/${t.하위할일.length})`:''}</div>
     ${subs?`<div class="subs">${subs}</div>`:''}
@@ -859,7 +958,184 @@ function renderSummary(){
         <td>${avg}%</td><td>${rs.filter(isChecked).length}/${rs.length}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
-function renderAll(){ renderMembers(); renderMorning(); renderRoutines(); renderKanban(); renderCalendar(); renderSummary(); }
+
+/* ===== 요약 카드 / Top5 / 확인 필요한 일 / 간트 / 주간 통계 ===== */
+const addDays=(str,n)=>{ const d=new Date(String(str).slice(0,10)+'T00:00:00'); d.setDate(d.getDate()+n); return ymd(d); };
+const taskStart=t=>t['시작일']||t['등록일']||todayStr();
+const taskEnd=t=>t['마감일']||taskStart(t);
+function weekRange(){ const d=new Date(); const dow=(d.getDay()+6)%7;
+  const mon=new Date(d); mon.setDate(d.getDate()-dow);
+  const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  return {mon:ymd(mon), sun:ymd(sun)}; }
+function top5Tasks(){
+  const {mon,sun}=weekRange();
+  const score=t=>{ let v=0; if(t['주간핵심']==='Y')v+=1000;
+    const n=dday(t['마감일']); if(n!==null&&n<0)v+=500+Math.min(90,-n*10);
+    if(t['마감일']&&t['마감일']>=mon&&t['마감일']<=sun)v+=200;
+    if(t['우선순위']==='높음')v+=80; else if(t['우선순위']==='보통')v+=30;
+    if(t['마일스톤']==='Y')v+=40; v+=(100-progressOf(t))/10; return v; };
+  return visibleTasks().filter(t=>t['상태']!=='완료')
+    .sort((a,b)=>score(b)-score(a)||String(a['마감일']||'9999').localeCompare(String(b['마감일']||'9999'))).slice(0,5);
+}
+function renderBoardSummary(){
+  const tasks=visibleTasks(), open=tasks.filter(t=>t['상태']!=='완료');
+  const overdue=open.filter(t=>dday(t['마감일'])!==null&&dday(t['마감일'])<0);
+  const dueToday=open.filter(t=>dday(t['마감일'])===0);
+  const morning=visibleRoutines().filter(r=>r['주기']==='일별');
+  const mDone=morning.filter(isChecked).length;
+  const donePct=tasks.length?Math.round(tasks.filter(t=>t['상태']==='완료').length/tasks.length*100):0;
+  const mPct=morning.length?Math.round(mDone/morning.length*100):0;
+  const top=top5Tasks(); const topPct=top.length?Math.round(top.reduce((a,t)=>a+progressOf(t),0)/top.length):0;
+  $('#boardSummaryNote').textContent=selectedMember==='전체'?'팀 전체 기준':selectedMember+' 기준';
+  $('#boardSummary').innerHTML=[
+    `<div class="bsum"><div class="meta">오늘 마감</div><div class="big">${dueToday.length}건</div><div class="progress-txt">진행중 ${open.filter(t=>t['상태']==='진행중').length}건 · 할 일 ${open.filter(t=>t['상태']==='할 일').length}건</div></div>`,
+    `<div class="bsum"><div class="meta">지연</div><div class="big ${overdue.length?'red':''}">${overdue.length}건</div><div class="progress-txt">${overdue.length?'확인 필요한 일에서 먼저 처리해요':'지연된 업무가 없어요'}</div></div>`,
+    `<div class="bsum"><div class="meta">오전 루틴 완료</div><div class="big">${mDone}/${morning.length}</div><div class="bar"><i style="width:${mPct}%"></i></div><div class="progress-txt">${mPct}% 완료</div></div>`,
+    `<div class="bsum"><div class="meta">주간 Top 5 진행률</div><div class="big">${topPct}%</div><div class="bar"><i style="width:${topPct}%"></i></div><div class="progress-txt">업무 전체 완료율 ${donePct}%</div></div>`
+  ].join('');
+}
+function renderTop5(){
+  const list=top5Tasks();
+  $('#top5List').innerHTML=list.length?'<ol>'+list.map((t,i)=>{
+    const dd=ddayText(t['마감일']);
+    return `<li data-top5-open="${esc(t.ID)}"><span class="rank">${i+1}</span>
+      <div class="grow"><strong>${flag(t['우선순위'])} ${esc(t['업무명'])}</strong>${t['마일스톤']==='Y'?' ◆':''}
+      <div class="meta">${esc(t['담당자'])}${t['담당지점']?' · '+esc(t['담당지점']):''}${dd?' · '+dd.text:''} · 진행률 ${progressOf(t)}%</div>
+      <div class="bar"><i style="width:${progressOf(t)}%"></i></div></div>
+      <button class="pin ${t['주간핵심']==='Y'?'on':''}" data-top5-pin="${esc(t.ID)}">${t['주간핵심']==='Y'?'고정됨':'고정'}</button></li>`;
+  }).join('')+'</ol>':'<div class="empty">이번 주 핵심으로 뽑을 업무가 없어요. 업무를 등록하면 자동으로 뽑아요.</div>';
+  document.querySelectorAll('[data-top5-pin]').forEach(b=>b.onclick=async e=>{
+    e.stopPropagation(); const t=findTask(b.dataset.top5Pin); if(!t) return;
+    t['주간핵심']=t['주간핵심']==='Y'?'':'Y'; await persistTask(t); renderAll();
+  });
+  document.querySelectorAll('[data-top5-open]').forEach(el=>el.onclick=()=>openTaskForm(el.dataset.top5Open));
+}
+function renderAttention(){
+  const open=visibleTasks().filter(t=>t['상태']!=='완료');
+  const items=[];
+  open.filter(t=>dday(t['마감일'])!==null&&dday(t['마감일'])<0)
+    .sort((a,b)=>String(a['마감일']).localeCompare(String(b['마감일'])))
+    .forEach(t=>items.push({cls:'',tag:ddayText(t['마감일']).text,t}));
+  open.filter(t=>dday(t['마감일'])===0||dday(t['마감일'])===1)
+    .forEach(t=>items.push({cls:'warn',tag:dday(t['마감일'])===0?'오늘 마감':'내일 마감',t}));
+  open.filter(t=>t['우선순위']==='높음'&&!(dday(t['마감일'])!==null&&dday(t['마감일'])<=1))
+    .forEach(t=>items.push({cls:'warn',tag:'높은 우선순위',t}));
+  open.filter(t=>!t['마감일']).forEach(t=>items.push({cls:'info',tag:'마감일 없음',t}));
+  const morning=visibleRoutines().filter(r=>r['주기']==='일별'&&!isChecked(r));
+  $('#attentionCount').textContent=items.length?items.length+'건':'';
+  let html=items.slice(0,8).map(({cls,tag,t})=>`<button class="attn-item ${cls}" data-attn-open="${esc(t.ID)}">
+    <span class="attn-tag">${esc(tag)}</span><span class="grow"><strong>${esc(t['업무명'])}</strong>
+    <span class="meta"> · ${esc(t['담당자'])}${t['마감일']?' · 마감 '+esc(t['마감일']):''} · 진행률 ${progressOf(t)}%</span></span><span>›</span></button>`).join('');
+  if(morning.length) html+=`<div class="attn-item info"><span class="attn-tag">오전 루틴</span><span class="grow">아직 체크 안 한 오전 루틴 <strong>${morning.length}건</strong><span class="meta"> · 아래 오전 루틴에서 체크해요</span></span></div>`;
+  $('#attentionList').innerHTML=html||'<div class="empty">확인 필요한 일이 없어요. 좋아요.</div>';
+  document.querySelectorAll('[data-attn-open]').forEach(el=>el.onclick=()=>openTaskForm(el.dataset.attnOpen));
+}
+function shiftSuccessors(task, deltaDays, seen=new Set()){
+  if(!deltaDays) return [];
+  const moved=[];
+  state.tasks.filter(t=>String(t['선행업무ID'])===String(task.ID)).forEach(suc=>{
+    if(seen.has(suc.ID)) return; seen.add(suc.ID);
+    suc['시작일']=addDays(taskStart(suc),deltaDays);
+    if(suc['마감일']) suc['마감일']=addDays(suc['마감일'],deltaDays);
+    moved.push(suc); moved.push(...shiftSuccessors(suc,deltaDays,seen));
+  });
+  return moved;
+}
+function renderGantt(){
+  const names=['전체',...MEMBERS.map(m=>m.name)];
+  $('#ganttFilter').innerHTML=names.map(n=>`<button class="${selectedMember===n?'on':''}" data-gantt-member="${esc(n)}">${esc(n)}</button>`).join('');
+  document.querySelectorAll('[data-gantt-member]').forEach(b=>b.onclick=()=>{
+    selectedMember=b.dataset.ganttMember; localStorage.setItem('m1-selected-member',selectedMember); renderAll();
+  });
+  const list=visibleTasks().slice().sort((a,b)=>taskStart(a).localeCompare(taskStart(b))||String(a['마감일']||'').localeCompare(String(b['마감일']||'')));
+  const box=$('#gantt');
+  if(!list.length){ box.innerHTML='<div class="empty">간트에 보여줄 업무가 없어요. 업무를 등록하면 막대가 생겨요.</div>'; return; }
+  let min=addDays(todayStr(),-3), max=addDays(todayStr(),14);
+  list.forEach(t=>{ if(taskStart(t)<min)min=taskStart(t); if(taskEnd(t)>max)max=taskEnd(t); });
+  const total=Math.max(7,Math.round((new Date(max)-new Date(min))/86400000)+1);
+  const pct=str=>((new Date(String(str).slice(0,10))-new Date(min))/86400000)/total*100;
+  const dayW=100/total;
+  let head=''; for(let i=0;i<total;i+=Math.max(1,Math.floor(total/14))){
+    const d=addDays(min,i); head+=`<span style="left:${i*dayW+dayW/2}%">${+d.slice(5,7)}/${+d.slice(8,10)}</span>`; }
+  const todayLeft=pct(todayStr())+dayW/2;
+  box.innerHTML=`<div class="g-head"><div>업무 · 담당자</div><div class="g-days">${head}</div></div>`+
+    list.map(t=>{
+      const st=taskStart(t), en=taskEnd(t);
+      const left=pct(st), width=Math.max(dayW,(Math.round((new Date(en)-new Date(st))/86400000)+1)*dayW);
+      const dep=t['선행업무ID']?findTask(t['선행업무ID']):null;
+      const overdue=t['상태']!=='완료'&&dday(t['마감일'])!==null&&dday(t['마감일'])<0;
+      return `<div class="g-row">
+        <div class="g-label">${t['마일스톤']==='Y'?'⚑ ':''}${esc(t['업무명'])}
+          <small>${esc(t['담당자'])} · ${esc(st.slice(5))}~${esc(en.slice(5))}${dep?' · ← '+esc(dep['업무명']):''}</small></div>
+        <div class="g-track" data-g-track="${esc(t.ID)}">
+          <div class="g-today" style="left:${todayLeft}%"></div>
+          ${t['마일스톤']==='Y'
+            ? `<div class="g-mile" data-g-mile="${esc(t.ID)}" style="left:${left+width/2}%" title="마일스톤 ${esc(en)}"></div>`
+            : `<div class="g-bar ${t['상태']==='완료'?'done':''} ${overdue?'overdue':''}" data-g-bar="${esc(t.ID)}" style="left:${left}%;width:${width}%" title="끌어서 날짜 이동">
+                <span class="g-handle l" data-g-handle="l"></span><span class="fill" style="width:${progressOf(t)}%"></span>
+                <span class="g-txt">${progressOf(t)}%</span><span class="g-handle r" data-g-handle="r"></span></div>`}
+        </div></div>`;
+    }).join('');
+  box.querySelectorAll('[data-g-mile]').forEach(el=>el.onclick=()=>openTaskForm(el.dataset.gMile));
+  box.querySelectorAll('[data-g-bar]').forEach(bar=>{
+    bar.addEventListener('pointerdown',ev=>{
+      const t=findTask(bar.dataset.gBar); if(!t) return;
+      const track=bar.closest('.g-track'), rect=track.getBoundingClientRect();
+      const mode=ev.target.dataset.gHandle||'move';
+      const startX=ev.clientX, origStart=taskStart(t), origEnd=taskEnd(t);
+      let delta=0, moved=false;
+      bar.setPointerCapture(ev.pointerId);
+      const onMove=e=>{
+        delta=Math.round((e.clientX-startX)/rect.width*total);
+        if(delta!==0) moved=true;
+        const st=mode==='r'?origStart:addDays(origStart,delta);
+        const en=mode==='l'?origEnd:addDays(origEnd,delta);
+        if(en<st) return;
+        bar.style.left=pct(st)+'%';
+        bar.style.width=Math.max(dayW,(Math.round((new Date(en)-new Date(st))/86400000)+1)*dayW)+'%';
+        bar.querySelector('.g-txt').textContent=st.slice(5)+'~'+en.slice(5);
+      };
+      const onUp=async()=>{
+        bar.removeEventListener('pointermove',onMove); bar.removeEventListener('pointerup',onUp);
+        if(!moved||delta===0){ openTaskForm(t.ID); return; }
+        if(mode==='move'||mode==='l') t['시작일']=addDays(origStart,delta);
+        if(mode==='move'||mode==='r') t['마감일']=addDays(origEnd,delta);
+        if(t['마감일']<t['시작일']){ t['시작일']=origStart; t['마감일']=origEnd; renderAll(); return; }
+        const shifted=shiftSuccessors(t,delta);
+        await persistTask(t);
+        for(const s of shifted) await persistTask(s);
+        renderAll();
+        toast(shifted.length?`날짜 이동됨 · 뒤 업무 ${shifted.length}건도 같이 밀렸어요`:'날짜 이동됨');
+      };
+      bar.addEventListener('pointermove',onMove);
+      bar.addEventListener('pointerup',onUp);
+    });
+  });
+}
+function renderWeekly(){
+  const {mon,sun}=weekRange();
+  const weekTasks=state.tasks.filter(t=>t['마감일']&&t['마감일']>=mon&&t['마감일']<=sun);
+  const meetings=visibleTasks().filter(t=>/회의/.test(t['업무명'])&&t['상태']!=='완료')
+    .sort((a,b)=>String(a['마감일']||'9999').localeCompare(String(b['마감일']||'9999')));
+  const rows=MEMBERS.map(m=>{
+    const ts=weekTasks.filter(t=>t['담당자']===m.name);
+    const done=ts.filter(t=>t['상태']==='완료').length;
+    const rs=state.routines.filter(r=>r['담당자']===m.name);
+    const rDone=rs.filter(isChecked).length;
+    const pctv=ts.length?Math.round(done/ts.length*100):0;
+    return `<div class="stat-row"><strong>${esc(m.name)}</strong>
+      <div class="bar"><i style="width:${pctv}%"></i></div>
+      <span>마감 ${ts.length} · 완료 ${done} · 루틴 ${rDone}/${rs.length}</span></div>`;
+  }).join('');
+  $('#weeklyStats').innerHTML=
+    `<div class="sub" style="margin-bottom:12px">이번 주 ${esc(mon)} ~ ${esc(sun)} · 마감 업무 ${weekTasks.length}건 중 완료 ${weekTasks.filter(t=>t['상태']==='완료').length}건</div>`+rows+
+    `<h3 style="margin:18px 0 8px;font-size:14px">다가오는 회의</h3>`+
+    (meetings.length?meetings.map(t=>`<div class="routine"><div class="name">${esc(t['업무명'])}
+      <div class="meta">${esc(t['담당자'])}${t['마감일']?' · '+esc(t['마감일']):''} · ${esc(t['상태'])}</div></div></div>`).join('')
+      :'<div class="empty">등록된 회의 업무가 없어요. 업무명에 “회의”를 넣으면 여기 모여요.</div>');
+}
+
+function renderAll(){ renderMembers(); renderBoardSummary(); renderTop5(); renderAttention(); renderMorning(); renderGantt(); renderRoutines(); renderKanban(); renderWeekly(); renderCalendar(); renderSummary(); }
 
 /* ================= 폼 / 빠른 추가 ================= */
 function openTaskForm(id, dueDate){
@@ -871,7 +1147,14 @@ function openTaskForm(id, dueDate){
   $('#f-priority').value=t?t['우선순위']:'보통';
   $('#f-branch').value=t?t['담당지점']:(MEMBERS.find(m=>m.name===$('#f-member').value)||{}).branch||'';
   $('#f-created').value=t?t['등록일']:todayStr();            // 등록일 오늘 자동
+  $('#f-start').value=t?taskStart(t):todayStr();
   $('#f-due').value=t?t['마감일']:(dueDate||'');
+  $('#f-dep').innerHTML='<option value="">없음</option>'+state.tasks
+    .filter(x=>!t||String(x.ID)!==String(t.ID))
+    .map(x=>`<option value="${esc(x.ID)}">${esc(x['업무명'])} (${esc(x['담당자'])})</option>`).join('');
+  $('#f-dep').value=t?t['선행업무ID']||'':'';
+  $('#f-mile').checked=!!(t&&t['마일스톤']==='Y');
+  $('#f-top5').checked=!!(t&&t['주간핵심']==='Y');
   $('#f-status').value=t?t['상태']:'진행중';
   $('#f-note').value=t?t['비고']||'':'';
   $('#taskDialog').showModal(); $('#f-title').focus();
@@ -882,7 +1165,9 @@ $('#taskForm').addEventListener('submit', async e=>{
   const existing=findTask(id);
   const task={ ID:id, 담당자:$('#f-member').value, 우선순위:$('#f-priority').value,
     담당지점:$('#f-branch').value.trim(), 업무명:$('#f-title').value.trim(),
-    등록일:$('#f-created').value||todayStr(), 마감일:$('#f-due').value,
+    등록일:$('#f-created').value||todayStr(), 시작일:$('#f-start').value||$('#f-created').value||todayStr(),
+    마감일:$('#f-due').value, 선행업무ID:$('#f-dep').value,
+    마일스톤:$('#f-mile').checked?'Y':'', 주간핵심:$('#f-top5').checked?'Y':'',
     상태:$('#f-status').value, 하위할일:existing?existing.하위할일:[], 비고:$('#f-note').value.trim() };
   if(existing) Object.assign(existing,task); else state.tasks.push(task);
   $('#taskDialog').close(); renderAll();
@@ -922,7 +1207,7 @@ async function quickAdd(){
   const member=defaultMember();
   const task={ ID:uid('t'), 담당자:member, 우선순위:'보통',
     담당지점:(MEMBERS.find(m=>m.name===member)||{}).branch||'',
-    업무명:title, 등록일:todayStr(), 마감일:'', 상태:'할 일', 하위할일:[], 비고:'' };
+    업무명:title, 등록일:todayStr(), 시작일:todayStr(), 마감일:'', 선행업무ID:'', 마일스톤:'', 주간핵심:'', 상태:'할 일', 하위할일:[], 비고:'' };
   state.tasks.push(task); input.value=''; renderAll();
   await persistTask(task); toast(`${member} 업무로 추가됨 — 마감일은 카드 수정에서`);
 }
