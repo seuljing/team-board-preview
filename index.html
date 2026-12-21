@@ -188,6 +188,43 @@
   .stat-row{display:grid;grid-template-columns:64px 1fr 92px;gap:12px;align-items:center;margin-bottom:10px;font-size:13px}
   .stat-row .bar{margin:0}
   @media(max-width:640px){.g-head,.g-row{grid-template-columns:120px 1fr}.stat-row{grid-template-columns:52px 1fr 76px}}
+  /* 월별 개인 업무트리 */
+  .tree-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tree-member{background:#fff;margin-bottom:14px}
+  details.tree-node{border-left:2px solid var(--surface2);margin-left:8px;padding-left:14px}
+  details.tree-node>summary{cursor:pointer;list-style:none;padding:10px 0;font-weight:700}
+  details.tree-node>summary::-webkit-details-marker{display:none}
+  details.tree-node>summary::before{content:'▸ ';color:var(--navy);font-weight:800}
+  details.tree-node[open]>summary::before{content:'▾ '}
+  details.tree-member-node{border-left:0;margin-left:0;padding-left:0;background:var(--surface);border-radius:var(--radius);padding:6px 18px 14px}
+  details.tree-member-node>summary{font-size:17px;letter-spacing:-.06em}
+  .tree-meta{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+  .tree-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}
+  .tree-chip{background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;color:var(--navy)}
+  details.tree-member-node .tree-chip{background:var(--surface2)}
+  .tree-task{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:11px 13px;margin-bottom:7px;cursor:pointer;text-align:left;width:100%}
+  .tree-task:hover{background:var(--surface)}
+  .tree-task .grow{flex:1;min-width:0}
+  .tree-status{font-size:11px;font-weight:800;border-radius:999px;padding:4px 9px;background:var(--surface2);color:var(--navy);white-space:nowrap}
+  .tree-status.done{background:var(--navy);color:#fff}
+  .tree-status.overdue{background:#fdf1f1;color:var(--red)}
+  .tree-prog{display:flex;align-items:center;gap:8px;min-width:130px}
+  .tree-prog .bar{flex:1;margin:0}
+  .tree-sub{font-size:13px;font-weight:700;color:var(--navy);margin:12px 0 7px}
+  .tree-line{display:flex;gap:8px;align-items:baseline;background:#fff;border-radius:9px;padding:8px 12px;margin-bottom:6px;font-size:13px}
+  .tree-line .when{color:var(--muted);font-size:12px;white-space:nowrap}
+  .tree-days{display:flex;flex-wrap:wrap;gap:6px}
+  .tree-day{background:#fff;border-radius:9px;padding:7px 11px;font-size:12px;font-weight:600}
+  .tree-day b{color:var(--navy)}
+  .tree-empty{color:var(--muted);font-size:13px;padding:6px 0 10px}
+  @media(max-width:640px){.tree-task{flex-wrap:wrap}.tree-prog{min-width:110px;flex:1}details.tree-node{margin-left:2px;padding-left:10px}}
+  .tree-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:20px}
+  .tree-total{background:var(--surface);border-radius:var(--radius);padding:16px 18px}
+  .tree-total h3{margin:0 0 4px;font-size:15px;color:var(--navy)}
+  .tree-total .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px}
+  .tree-total .row b{white-space:nowrap}
+  .tree-total .short{color:var(--red);font-weight:800}
+  .tree-total .ok{color:var(--navy);font-weight:800}
   .hidden{display:none!important}
 </style>
 </head>
@@ -206,6 +243,7 @@
   <nav class="tabs" aria-label="화면 전환">
     <button class="tab on" data-tab="board">개인 업무 보드</button>
     <button class="tab" data-tab="calendar">월간 캘린더</button>
+    <button class="tab" data-tab="tree">월별 업무트리</button>
     <button class="tab" data-tab="summary">팀 전체 요약</button>
     <button class="tab" data-tab="external">원본 시트 연동</button>
   </nav>
@@ -255,6 +293,19 @@
         <summary>회의 · 주간 통계</summary>
         <div id="weeklyStats"></div>
       </details>
+    </section>
+  </main>
+
+  <main id="view-tree" class="hidden">
+    <section>
+      <div class="sec-head"><h2>월별 개인 업무트리</h2><span class="check-label">담당자 &gt; 월 &gt; 주 &gt; 업무</span></div>
+      <div class="sub" style="margin-bottom:12px">업무는 마감일(없으면 시작일·등록일) 기준으로 묶어요. 월마다 루틴 체크 건수와 세팅 건수를 같이 보여주고, 주를 펼치면 그 주의 루틴 체크와 세팅 일별 건수가 보여요. 세팅 건수는 2026-12-18까지 스냅샷 기준이에요.</div>
+      <div class="tree-tools">
+        <button class="ghost" id="treeExpandAll">모두 펼치기</button>
+        <button class="ghost" id="treeCollapseAll">모두 접기</button>
+      </div>
+      <div id="treeTotals"></div>
+      <div id="workTree"></div>
     </section>
   </main>
 
@@ -1138,7 +1189,223 @@ function renderWeekly(){
       :'<div class="empty">등록된 회의 업무가 없어요. 업무명에 “회의”를 넣으면 여기 모여요.</div>');
 }
 
-function renderAll(){ renderMembers(); renderBoardSummary(); renderTop5(); renderAttention(); renderMorning(); renderGantt(); renderRoutines(); renderKanban(); renderWeekly(); renderCalendar(); renderSummary(); }
+/* ===== 월별 개인 업무트리 + 이번 주/이번 달 총합 (KPI 기준) =====
+   KPI 출처: 2026_Q4_마케팅1팀_KPI > 마케팅1팀 탭 개인목표
+   - 일 세팅건 10건 이상 / 주 5회 소재 기획(일반 4+크리에이티브 1) / 주 1회 랜딩 기획(수정 제외)
+   - 루틴 목표는 루틴업무_마1 원본 주기 기준: Daily·상시=평일마다, 주1회=1, 주2회(화/목)=2, 대직·발생 시=목표 제외
+   - 평일 기준이라 공휴일은 반영하지 않음. 세팅 건수는 2026-12-18 스냅샷까지만 있음 */
+const KPI = { settingPerDay:10, creativePerWeek:5, landingPerWeek:1 };
+let treeOpen = {}; // key -> bool, 렌더 후에도 펼침 상태 유지
+let treeKeys = [];
+function mondayOf(str){
+  const d=new Date(String(str).slice(0,10)+'T00:00:00');
+  const dow=(d.getDay()+6)%7; d.setDate(d.getDate()-dow); return ymd(d);
+}
+function treeDateOf(t){ return String(t['마감일']||t['시작일']||t['등록일']||'').slice(0,10); }
+function weekdaysBetween(start,end){
+  if(!start||!end||end<start) return 0;
+  let n=0; const d=new Date(start+'T00:00:00'), last=new Date(end+'T00:00:00');
+  while(d<=last){ const w=d.getDay(); if(w>=1&&w<=5)n++; d.setDate(d.getDate()+1); }
+  return n;
+}
+function monthRange(ym){
+  const [y,m]=ym.split('-').map(Number);
+  return {start:ym+'-01', end:ymd(new Date(y,m,0))};
+}
+function elapsedEnd(end){ const t=todayStr(); return end<t?end:t; }
+/* 세팅 일별 스냅샷 표(팀 전체 요약)를 읽어 담당자별 일별 건수로 변환 */
+function settingDaily(){
+  const out={};
+  const table=document.querySelector('#view-summary table');
+  if(!table) return out;
+  const heads=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
+  table.querySelectorAll('tbody tr').forEach(tr=>{
+    const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim());
+    const m=cells[0].match(/^(\d{1,2})\/(\d{1,2})$/); if(!m) return;
+    const date='2026-'+pad(+m[1])+'-'+pad(+m[2]); // 스냅샷은 2026년 7~12월
+    heads.forEach((h,i)=>{
+      if(i===0||h==='합계') return;
+      const n=parseInt(cells[i],10);
+      if(!isNaN(n)&&n>0){ (out[h]=out[h]||[]).push({date,count:n}); }
+    });
+  });
+  Object.values(out).forEach(list=>list.sort((a,b)=>a.date.localeCompare(b.date)));
+  return out;
+}
+function routineCycleRaw(r){
+  const note=String(r['비고']||'');
+  const m=note.match(/원본주기\s*([^·]+)/);
+  return m?m[1].trim():r['주기'];
+}
+function routineExpected(member,start,end){
+  const upto=elapsedEnd(end);
+  if(upto<start) return 0;
+  const wd=weekdaysBetween(start,upto);
+  const weeks=Math.max(0,Math.round((new Date(mondayOf(upto))-new Date(mondayOf(start)))/604800000)+1);
+  let total=0;
+  state.routines.filter(r=>r['담당자']===member).forEach(r=>{
+    const raw=routineCycleRaw(r);
+    if(/대직|발생/.test(raw)) return;
+    if(/주\s*2회/.test(raw)) total+=2*weeks;
+    else if(/주\s*1회|주간/.test(raw)) total+=weeks;
+    else if(/월/.test(raw)) total+=1;
+    else total+=wd; // Daily·상시·일별
+  });
+  return total;
+}
+function checkDateOf(c){
+  const key=String(c['기간키']||'');
+  if(/^\d{4}-\d{2}-\d{2}$/.test(key)) return key;
+  const wm=key.match(/^(\d{4})-W(\d{2})$/);
+  if(wm){ // ISO 주차의 월요일
+    const jan4=new Date(+wm[1],0,4); const mon=new Date(jan4);
+    mon.setDate(jan4.getDate()-((jan4.getDay()+6)%7)+(+wm[2]-1)*7);
+    return ymd(mon);
+  }
+  if(/^\d{4}-\d{2}$/.test(key)) return key+'-01';
+  return '';
+}
+function memberChecks(member){
+  return state.checks.filter(c=>c['완료여부']==='Y')
+    .map(c=>{
+      const r=state.routines.find(x=>String(x['루틴ID'])===String(c['루틴ID']));
+      return {check:c, routine:r, member:c['담당자']||(r?r['담당자']:''),
+        name:r?r['루틴명']:'(삭제된 루틴)', cycle:r?routineCycleRaw(r):'',
+        key:String(c['기간키']||''), date:checkDateOf(c),
+        monthly:/^\d{4}-\d{2}$/.test(String(c['기간키']||''))};
+    }).filter(x=>x.member===member&&x.date);
+}
+function goalStats(member,start,end,settingMap){
+  const tasks=state.tasks.filter(t=>t['담당자']===member&&treeDateOf(t)>=start&&treeDateOf(t)<=end);
+  const taskDone=tasks.filter(t=>t['상태']==='완료').length;
+  const taskOverdue=tasks.filter(t=>t['상태']!=='완료'&&dday(t['마감일'])!==null&&dday(t['마감일'])<0).length;
+  const avgProg=tasks.length?Math.round(tasks.reduce((a,t)=>a+progressOf(t),0)/tasks.length):0;
+  const checks=memberChecks(member).filter(x=>x.date>=start&&x.date<=end);
+  const rGoal=routineExpected(member,start,end);
+  const settingList=(settingMap[member]||[]).filter(x=>x.date>=start&&x.date<=end);
+  const settingDone=settingList.reduce((a,x)=>a+x.count,0);
+  // 세팅 목표는 데이터가 있는 날까지만: 스냅샷 마지막 날짜(2026-12-18)와 오늘 중 이른 날
+  const settingUpto=elapsedEnd(end)<='2026-12-18'?elapsedEnd(end):'2026-12-18';
+  const sGoal=KPI.settingPerDay*weekdaysBetween(start,settingUpto);
+  const elapsedWd=weekdaysBetween(start,elapsedEnd(end));
+  const creative=tasks.filter(t=>/소재\s*기획/.test(t['업무명'])&&t['상태']==='완료').length;
+  const landing=tasks.filter(t=>/랜딩\s*기획/.test(t['업무명'])&&t['상태']==='완료').length;
+  const pct=(done,goal)=>goal?Math.round(done/goal*100):null;
+  return {
+    tasks,taskGoal:tasks.length,taskDone,taskShort:tasks.length-taskDone,taskOverdue,avgProg,
+    checkGoal:rGoal,checkDone:checks.length,checkShort:Math.max(0,rGoal-checks.length),checkPct:pct(checks.length,rGoal),
+    settingList,settingDone,settingGoal:sGoal,settingShort:Math.max(0,sGoal-settingDone),settingPct:pct(settingDone,sGoal),
+    creative,creativeGoal:Math.round(KPI.creativePerWeek/5*elapsedWd),creativeShort:Math.max(0,Math.round(KPI.creativePerWeek/5*elapsedWd)-creative),
+    landing,landingGoal:Math.ceil(KPI.landingPerWeek*elapsedWd/5),landingShort:Math.max(0,Math.ceil(KPI.landingPerWeek*elapsedWd/5)-landing)
+  };
+}
+function totalCard(title,member,start,end,settingMap){
+  const s=goalStats(member,start,end,settingMap);
+  const line=(label,done,goal,short,extra)=>`<div class="row"><span>${label}</span><b>${goal?`${done}/${goal}건 · ${Math.round(done/goal*100)}% ${short?`<span class="short">미달 ${short}건</span>`:'<span class="ok">달성</span>'}`:'데이터 없음'}${extra||''}</b></div>`;
+  return `<div class="tree-total"><h3>${esc(member)} · ${esc(title)}</h3>
+    <div class="meta">${esc(start)} ~ ${esc(end)} · KPI: 일 세팅 ${KPI.settingPerDay}건 · 주 소재 기획 ${KPI.creativePerWeek}회 · 주 랜딩 기획 ${KPI.landingPerWeek}회</div>
+    ${line('세팅',s.settingDone,s.settingGoal,s.settingShort)}
+    ${line('소재 기획 완료',s.creative,s.creativeGoal,s.creativeShort)}
+    ${line('랜딩 기획 완료',s.landing,s.landingGoal,s.landingShort)}
+    ${line('마감 업무 완료',s.taskDone,s.taskGoal,s.taskShort,s.taskOverdue?` <span class="short">(지연 ${s.taskOverdue})</span>`:'')}
+    ${line('루틴 체크',s.checkDone,s.checkGoal,s.checkShort)}
+    <div class="row"><span>업무 평균 진행률</span><b>${s.avgProg}%</b></div></div>`;
+}
+function renderTree(){
+  const box=document.querySelector('#workTree'); if(!box) return;
+  const settingMap=settingDaily();
+  const extraMembers=Object.keys(settingMap).filter(n=>!MEMBERS.some(m=>m.name===n));
+  const allMembers=[...MEMBERS.map(m=>m.name),...extraMembers];
+  const members=selectedMember==='전체'?allMembers:allMembers.filter(n=>n===selectedMember);
+  const {mon,sun}=weekRange();
+  const ym=todayStr().slice(0,7), mr=monthRange(ym);
+  document.querySelector('#treeTotals').innerHTML=
+    `<div class="tree-totals">${members.map(n=>totalCard('이번 주 총합',n,mon,sun,settingMap)).join('')}</div>
+     <div class="tree-totals">${members.map(n=>totalCard('이번 달 총합',n,mr.start,mr.end,settingMap)).join('')}</div>
+     <div class="sub" style="margin-bottom:18px">목표는 평일 기준이에요(공휴일 미반영). 세팅은 2026-12-18 스냅샷까지의 건수라, 그 이후 날짜는 목표에서도 빼고 계산했어요. 소재·랜딩 기획은 업무명에 “소재 기획”·“랜딩 기획”이 들어간 완료 업무만 세요.</div>`;
+  treeKeys=[];
+  const openAttr=(key,def)=>{ treeKeys.push(key);
+    const v=key in treeOpen?treeOpen[key]:def; return v?' open':''; };
+  box.innerHTML=members.map(member=>{
+    const mTasks=state.tasks.filter(t=>t['담당자']===member);
+    const mChecks=memberChecks(member);
+    const mSetting=settingMap[member]||[];
+    const months=new Set();
+    mTasks.forEach(t=>{const d=treeDateOf(t); if(d)months.add(d.slice(0,7));});
+    mChecks.forEach(x=>months.add(x.date.slice(0,7)));
+    mSetting.forEach(x=>months.add(x.date.slice(0,7)));
+    months.add(ym);
+    const monthList=[...months].sort().reverse();
+    const branch=(MEMBERS.find(m=>m.name===member)||{}).branch||'세팅로그 기록만 있음';
+    const monthHtml=monthList.map(month=>{
+      const {start,end}=monthRange(month);
+      const s=goalStats(member,start,end,settingMap);
+      const weeks=new Map();
+      const weekOf=date=>mondayOf(date);
+      const ensureWeek=wk=>{ if(!weeks.has(wk))weeks.set(wk,{tasks:[],checks:[],setting:[]}); return weeks.get(wk); };
+      s.tasks.forEach(t=>ensureWeek(weekOf(treeDateOf(t))).tasks.push(t));
+      mChecks.filter(x=>!x.monthly&&x.date>=start&&x.date<=end).forEach(x=>ensureWeek(weekOf(x.date)).checks.push(x));
+      s.settingList.forEach(x=>ensureWeek(weekOf(x.date)).setting.push(x));
+      const monthlyChecks=mChecks.filter(x=>x.monthly&&x.date>=start&&x.date<=end);
+      const weekList=[...weeks.keys()].sort().reverse();
+      const weekHtml=weekList.map(wk=>{
+        const w=weeks.get(wk), wEnd=addDays(wk,6);
+        const ws=goalStats(member,wk,wEnd,settingMap);
+        const firstDow=(new Date(month+'-01T00:00:00').getDay()+6)%7; const nth=Math.ceil((+wk.slice(8,10)+firstDow)/7);
+        const taskHtml=w.tasks.slice().sort((a,b)=>treeDateOf(a).localeCompare(treeDateOf(b))).map(t=>{
+          const dd=ddayText(t['마감일']);
+          const overdue=t['상태']!=='완료'&&dday(t['마감일'])!==null&&dday(t['마감일'])<0;
+          return `<button class="tree-task" data-tree-task="${esc(t.ID)}">
+            <span class="tree-status ${t['상태']==='완료'?'done':overdue?'overdue':''}">${esc(t['상태']||'진행중')}</span>
+            <span class="grow"><strong>${flag(t['우선순위'])} ${esc(t['업무명'])}</strong>
+            <span class="meta"> · ${esc(t['담당지점']||'')} · 마감 ${esc(t['마감일']||'없음')}${dd?' · '+dd.text:''}</span></span>
+            <span class="tree-prog"><span class="bar"><i style="width:${progressOf(t)}%"></i></span><b>${progressOf(t)}%</b></span></button>`;
+        }).join('');
+        const checkHtml=w.checks.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(x=>
+          `<div class="tree-line"><span>✓</span><span class="grow" style="flex:1">${esc(x.name)}</span><span class="when">${esc(x.key)}${x.cycle?' · '+esc(x.cycle):''}</span></div>`).join('');
+        const settingHtml=w.setting.length?`<div class="tree-days">${w.setting.map(x=>
+          `<span class="tree-day">${+x.date.slice(5,7)}/${+x.date.slice(8,10)} <b>${x.count}건</b></span>`).join('')}</div>`:'';
+        return `<details class="tree-node" data-tree-key="${esc(member+'|'+month+'|'+wk)}"${openAttr(member+'|'+month+'|'+wk,wk===mon)}>
+          <summary>${nth}주차 <span class="tree-meta">${esc(wk)} ~ ${esc(wEnd)} · 업무 ${w.tasks.length}건 · 루틴 체크 ${w.checks.length}건 · 세팅 ${ws.settingDone}건</span></summary>
+          <div class="tree-chips">
+            <span class="tree-chip">세팅 ${ws.settingDone}/${ws.settingGoal}건${ws.settingShort?' · 미달 '+ws.settingShort:''}</span>
+            <span class="tree-chip">업무 완료 ${ws.taskDone}/${ws.taskGoal}건${ws.taskShort?' · 미달 '+ws.taskShort:''}</span>
+            <span class="tree-chip">루틴 ${ws.checkDone}/${ws.checkGoal}건${ws.checkShort?' · 미달 '+ws.checkShort:''}</span>
+          </div>
+          ${taskHtml?`<div class="tree-sub">업무</div>${taskHtml}`:''}
+          ${checkHtml?`<div class="tree-sub">루틴 체크</div>${checkHtml}`:''}
+          ${settingHtml?`<div class="tree-sub">세팅 일별 건수</div>${settingHtml}`:''}
+          ${!taskHtml&&!checkHtml&&!settingHtml?'<div class="tree-empty">기록이 없어요</div>':''}
+        </details>`;
+      }).join('');
+      const monthlyHtml=monthlyChecks.length?`<div class="tree-sub">월간 루틴 체크</div>`+monthlyChecks.map(x=>
+        `<div class="tree-line"><span>✓</span><span style="flex:1">${esc(x.name)}</span><span class="when">${esc(x.key)}</span></div>`).join(''):'';
+      return `<details class="tree-node" data-tree-key="${esc(member+'|'+month)}"${openAttr(member+'|'+month,month===ym)}>
+        <summary>${+month.slice(0,4)}년 ${+month.slice(5,7)}월
+          <span class="tree-meta">업무 ${s.taskGoal}건 · 루틴 체크 ${s.checkDone}건 · 세팅 ${s.settingDone}건</span></summary>
+        <div class="tree-chips">
+          <span class="tree-chip">세팅 목표 ${s.settingGoal} · 달성 ${s.settingDone} · 미달 ${s.settingShort}건${s.settingPct!==null?' ('+s.settingPct+'%)':''}</span>
+          <span class="tree-chip">소재 기획 ${s.creative}/${s.creativeGoal} · 미달 ${s.creativeShort}</span>
+          <span class="tree-chip">랜딩 기획 ${s.landing}/${s.landingGoal} · 미달 ${s.landingShort}</span>
+          <span class="tree-chip">업무 완료 ${s.taskDone}/${s.taskGoal} · 미달 ${s.taskShort}${s.taskOverdue?' (지연 '+s.taskOverdue+')':''}</span>
+          <span class="tree-chip">루틴 ${s.checkDone}/${s.checkGoal} · 미달 ${s.checkShort}${s.checkPct!==null?' ('+s.checkPct+'%)':''}</span>
+        </div>
+        ${weekHtml||'<div class="tree-empty">이 달 기록이 없어요</div>'}${monthlyHtml}
+      </details>`;
+    }).join('');
+    return `<details class="tree-node tree-member-node" data-tree-key="${esc(member)}"${openAttr(member,selectedMember===member||selectedMember==='전체')}>
+      <summary>${esc(member)}<span class="tree-meta">${esc(branch)} · 업무 ${mTasks.length}건 · 루틴 체크 ${mChecks.length}건 · 세팅 누적 ${mSetting.reduce((a,x)=>a+x.count,0)}건</span></summary>
+      ${monthHtml}</details>`;
+  }).join('')||'<div class="empty">보여줄 담당자가 없어요</div>';
+  box.querySelectorAll('[data-tree-key]').forEach(el=>el.addEventListener('toggle',()=>{
+    treeOpen[el.dataset.treeKey]=el.open;
+  }));
+  box.querySelectorAll('[data-tree-task]').forEach(el=>el.onclick=()=>openTaskForm(el.dataset.treeTask));
+}
+document.querySelector('#treeExpandAll').onclick=()=>{ treeKeys.forEach(k=>treeOpen[k]=true); renderTree(); };
+document.querySelector('#treeCollapseAll').onclick=()=>{ treeKeys.forEach(k=>treeOpen[k]=false); renderTree(); };
+
+function renderAll(){ renderMembers(); renderBoardSummary(); renderTop5(); renderAttention(); renderMorning(); renderGantt(); renderRoutines(); renderKanban(); renderWeekly(); renderCalendar(); renderSummary(); renderTree(); }
 
 /* ================= 폼 / 빠른 추가 ================= */
 function openTaskForm(id, dueDate){
@@ -1222,7 +1489,7 @@ $('#addRoutineBtn').onclick=()=>openRoutineForm();
 /* 탭 / 캘린더 이동 */
 document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===tab));
-  ['board','calendar','summary','external'].forEach(v=>$('#view-'+v).classList.toggle('hidden', v!==tab.dataset.tab));
+  ['board','calendar','tree','summary','external'].forEach(v=>$('#view-'+v).classList.toggle('hidden', v!==tab.dataset.tab));
 });
 $('#prevMonth').onclick=()=>{ calCursor.setMonth(calCursor.getMonth()-1); renderCalendar(); };
 $('#nextMonth').onclick=()=>{ calCursor.setMonth(calCursor.getMonth()+1); renderCalendar(); };
