@@ -299,7 +299,7 @@
   <main id="view-tree" class="hidden">
     <section>
       <div class="sec-head"><h2>월별 개인 업무트리</h2><span class="check-label">담당자 &gt; 월 &gt; 주 &gt; 업무</span></div>
-      <div class="sub" style="margin-bottom:12px">업무는 마감일(없으면 시작일·등록일) 기준으로 묶어요. 월마다 루틴 체크 건수와 세팅 건수를 같이 보여주고, 주를 펼치면 그 주의 루틴 체크와 세팅 일별 건수가 보여요. 세팅 건수는 2026-12-18까지 스냅샷 기준이에요.</div>
+      <div class="sub" style="margin-bottom:12px">업무는 마감일(없으면 시작일·등록일) 기준으로 묶어요. 월마다 루틴 체크 건수와 세팅 건수를 같이 보여주고, 주를 펼치면 그 주의 루틴 체크와 세팅 일별 건수가 보여요. 건수는 2027년 1월 1일부터 새로 집계해요. 그 이전 건수는 리셋했어요.</div>
       <div class="tree-tools">
         <button class="ghost" id="treeExpandAll">모두 펼치기</button>
         <button class="ghost" id="treeCollapseAll">모두 접기</button>
@@ -326,9 +326,9 @@
     <div id="externalBody"><p class="sub">아직 불러오지 않았어요.</p></div></section>
   </main>
   <main id="view-summary" class="hidden">
-    <section><div class="sec-head"><h2>세팅로그 일별 건수 (팀원별)</h2><span class="check-label">2026-12-18까지 · 스냅샷</span></div>
-    <div class="sub" style="margin-bottom:10px">세팅로그_1·세팅로그_2 탭의 캠페인명 입력 건수를 하루 단위로 집계했어요. 최근 날짜부터 보여주고, 표 안에서 스크롤하면 이전 날짜까지 볼 수 있어요. 7~9월은 장채운·최지수·김규비 기록만 있고 이슬지·김혜빈·김호현은 10월부터 기록돼 있어요. 실시간 연동은 Apps Script 배포 후 적용돼요.</div>
-    <div style="overflow:auto;max-height:520px"><table><thead><tr><th>날짜</th><th>이슬지</th><th>장채운</th><th>김혜빈</th><th>최지수</th><th>김호현</th><th>김규비</th><th>합계</th></tr></thead><tbody><tr><td><b>12/18</b></td><td>—</td><td>10</td><td>6</td><td>2</td><td>—</td><td>—</td><td><b>18</b></td></tr><tr><td><b>12/17</b></td><td>—</td><td>9</td><td>4</td><td>2</td><td>3</td><td>—</td><td><b>18</b></td></tr><tr><td><b>12/16</b></td><td>—</td><td>—</td><td>4</td><td>3</td><td>3</td><td>1</td><td><b>11</b></td></tr><tr><td><b>12/15</b></td><td>—</td><td>9</td><td>3</td><td>—</td><td>1</td><td>5</td><td><b>18</b></td></tr><tr><td><b>12/14</b></td><td>—</td><td>6</td><td>4</td><td>—</td><td>1</td><td>2</td><td><b>13</b></td></tr><tr><td><b>12/11</b></td><td>—</td><td>—</td><td>5</td><td>8</td><td>5</td><td>4</td><td><b>22</b></td></tr><tr><td><b>12/10</b></td><td>—</td><td>7</td><td>3</td><td>4</td><td>—</td><td>3</td><td><b>17</b></td></tr><tr><td><b>12/9</b></td><td>—</td><td>12</td><td>9</td><td>—</td><td>1</td><td>14</td><td><b>36</b></td></tr><tr><td><b>12/8</b></td><td>—</td><td>10</td><td>5</td><td>—</td><td>4</td><td>13</td><td><b>32</b></td></tr><tr><td><b>12/7</b></td><td>—</td><td>4</td><td>4</td><td>2</td><td>2</td><td>—</td><td><b>12</b></td></tr><tr><td><b>12/4</b></td><td>—</td><td>10</td><td>4</td><td>9</td><td>5</td><td>9</td><td><b>37</b></td></tr><tr><td><b>12/3</b></td><td>—</td><td>9</td><td>7</td><td>7</td><td>4</td><td>12</td><td><b>39</b></td></tr><tr><td><b>12/2</b></td><td>—</td><td>9</td><td>6</td><td>5</td><td>2</td><td>6</td><td><b>28</b></td></tr><tr><td><b>12/1</b></td><td>—</td><td>6</td><td>2</td><td>4</td><td>2</td><td>6</td><td><b>20</b></td></tr><tr><td><b>11/30</b></td><td>—</td><td>8</td><td>2</td><td>6</td><td>5</td><td>4</td><td><b>25</b></td></tr><tr><td><b>11/27</b></td><td>—</td><td>7</td><td>6</td><td>9</td><td>—</td><td>12</td><td><b>34</b></td></tr><tr><td><b>11/26</b></td><td>—</td><td>9</td><td>13</td><td>10</td><td>5</td><td>18</td><td><b>55</b></td></tr><tr><td><b>11/25</b></td><td>—</td><td>14</td><td>9</td><td>4</td><td>3</td><td>5</td><td><b>35</b></td></tr><tr><td><b>11/24</b></td><td>—</td><td>—</td><td>16</td><td>7</td><td>3</td><td>15</td><td><b>41</b></td></tr><tr><td><b>11/23</b></td><td>1</td><td>3</td><td>3</td><td>—</td><td>2</td><td>2</td><td><b>11</b></td></tr><tr><td><b>11/20</b></td><td>—</td><td>11</td><td>6</td><td>11</td><td>6</td><td>11</td><td><b>45</b></td></tr><tr><td><b>11/19</b></td><td>—</td><td>9</td><td>5</td><td>6</td><td>2</td><td>8</td><td><b>30</b></td></tr><tr><td><b>11/18</b></td><td>—</td><td>12</td><td>2</td><td>4</td><td>4</td><td>11</td><td><b>33</b></td></tr><tr><td><b>11/17</b></td><td>—</td><td>11</td><td>5</td><td>4</td><td>8</td><td>5</td><td><b>33</b></td></tr><tr><td><b>11/16</b></td><td>—</td><td>—</td><td>12</td><td>10</td><td>—</td><td>14</td><td><b>36</b></td></tr><tr><td><b>11/13</b></td><td>—</td><td>11</td><td>5</td><td>10</td><td>—</td><td>11</td><td><b>37</b></td></tr><tr><td><b>11/12</b></td><td>—</td><td>11</td><td>13</td><td>11</td><td>7</td><td>7</td><td><b>49</b></td></tr><tr><td><b>11/11</b></td><td>—</td><td>20</td><td>7</td><td>8</td><td>5</td><td>8</td><td><b>48</b></td></tr><tr><td><b>11/10</b></td><td>—</td><td>20</td><td>5</td><td>6</td><td>6</td><td>7</td><td><b>44</b></td></tr><tr><td><b>11/9</b></td><td>—</td><td>15</td><td>10</td><td>14</td><td>12</td><td>17</td><td><b>68</b></td></tr><tr><td><b>11/6</b></td><td>—</td><td>8</td><td>6</td><td>6</td><td>11</td><td>15</td><td><b>46</b></td></tr><tr><td><b>11/5</b></td><td>—</td><td>13</td><td>8</td><td>11</td><td>6</td><td>3</td><td><b>41</b></td></tr><tr><td><b>11/4</b></td><td>—</td><td>12</td><td>7</td><td>10</td><td>3</td><td>14</td><td><b>46</b></td></tr><tr><td><b>11/3</b></td><td>—</td><td>8</td><td>2</td><td>8</td><td>11</td><td>11</td><td><b>40</b></td></tr><tr><td><b>11/2</b></td><td>—</td><td>12</td><td>7</td><td>12</td><td>14</td><td>3</td><td><b>48</b></td></tr><tr><td><b>10/30</b></td><td>1</td><td>11</td><td>2</td><td>6</td><td>5</td><td>6</td><td><b>31</b></td></tr><tr><td><b>10/29</b></td><td>2</td><td>—</td><td>7</td><td>12</td><td>7</td><td>13</td><td><b>41</b></td></tr><tr><td><b>10/28</b></td><td>1</td><td>13</td><td>10</td><td>7</td><td>6</td><td>15</td><td><b>52</b></td></tr><tr><td><b>10/27</b></td><td>—</td><td>18</td><td>11</td><td>6</td><td>4</td><td>3</td><td><b>42</b></td></tr><tr><td><b>10/26</b></td><td>—</td><td>17</td><td>10</td><td>8</td><td>6</td><td>16</td><td><b>57</b></td></tr><tr><td><b>10/23</b></td><td>4</td><td>8</td><td>8</td><td>8</td><td>5</td><td>6</td><td><b>39</b></td></tr><tr><td><b>10/22</b></td><td>—</td><td>12</td><td>9</td><td>7</td><td>5</td><td>9</td><td><b>42</b></td></tr><tr><td><b>10/21</b></td><td>—</td><td>9</td><td>10</td><td>12</td><td>3</td><td>12</td><td><b>46</b></td></tr><tr><td><b>10/20</b></td><td>—</td><td>9</td><td>6</td><td>8</td><td>1</td><td>12</td><td><b>36</b></td></tr><tr><td><b>10/19</b></td><td>—</td><td>—</td><td>8</td><td>6</td><td>3</td><td>6</td><td><b>23</b></td></tr><tr><td><b>10/16</b></td><td>—</td><td>5</td><td>13</td><td>3</td><td>2</td><td>5</td><td><b>28</b></td></tr><tr><td><b>10/15</b></td><td>—</td><td>7</td><td>3</td><td>7</td><td>5</td><td>8</td><td><b>30</b></td></tr><tr><td><b>10/14</b></td><td>5</td><td>11</td><td>6</td><td>12</td><td>7</td><td>12</td><td><b>53</b></td></tr><tr><td><b>10/13</b></td><td>2</td><td>8</td><td>5</td><td>12</td><td>9</td><td>12</td><td><b>48</b></td></tr><tr><td><b>10/12</b></td><td>3</td><td>7</td><td>8</td><td>12</td><td>9</td><td>12</td><td><b>51</b></td></tr><tr><td><b>10/8</b></td><td>5</td><td>13</td><td>10</td><td>13</td><td>14</td><td>12</td><td><b>67</b></td></tr><tr><td><b>10/7</b></td><td>—</td><td>—</td><td>—</td><td>4</td><td>4</td><td>4</td><td><b>12</b></td></tr><tr><td><b>10/6</b></td><td>13</td><td>13</td><td>7</td><td>6</td><td>—</td><td>7</td><td><b>46</b></td></tr><tr><td><b>10/2</b></td><td>—</td><td>19</td><td>—</td><td>20</td><td>—</td><td>17</td><td><b>56</b></td></tr><tr><td><b>10/1</b></td><td>—</td><td>8</td><td>—</td><td>17</td><td>—</td><td>17</td><td><b>42</b></td></tr><tr><td><b>9/30</b></td><td>—</td><td>17</td><td>—</td><td>19</td><td>—</td><td>17</td><td><b>53</b></td></tr><tr><td><b>9/29</b></td><td>—</td><td>17</td><td>—</td><td>20</td><td>—</td><td>18</td><td><b>55</b></td></tr><tr><td><b>9/28</b></td><td>—</td><td>17</td><td>—</td><td>19</td><td>—</td><td>17</td><td><b>53</b></td></tr><tr><td><b>9/23</b></td><td>—</td><td>19</td><td>—</td><td>18</td><td>—</td><td>17</td><td><b>54</b></td></tr><tr><td><b>9/22</b></td><td>—</td><td>21</td><td>—</td><td>22</td><td>—</td><td>17</td><td><b>60</b></td></tr><tr><td><b>9/21</b></td><td>—</td><td>18</td><td>—</td><td>20</td><td>—</td><td>18</td><td><b>56</b></td></tr><tr><td><b>9/18</b></td><td>—</td><td>10</td><td>—</td><td>22</td><td>—</td><td>18</td><td><b>50</b></td></tr><tr><td><b>9/17</b></td><td>—</td><td>21</td><td>—</td><td>19</td><td>—</td><td>17</td><td><b>57</b></td></tr><tr><td><b>9/16</b></td><td>—</td><td>17</td><td>—</td><td>23</td><td>—</td><td>17</td><td><b>57</b></td></tr><tr><td><b>9/15</b></td><td>—</td><td>17</td><td>—</td><td>23</td><td>—</td><td>17</td><td><b>57</b></td></tr><tr><td><b>9/14</b></td><td>—</td><td>21</td><td>—</td><td>22</td><td>—</td><td>19</td><td><b>62</b></td></tr><tr><td><b>9/11</b></td><td>—</td><td>36</td><td>—</td><td>31</td><td>—</td><td>20</td><td><b>87</b></td></tr><tr><td><b>9/10</b></td><td>—</td><td>26</td><td>—</td><td>—</td><td>—</td><td>26</td><td><b>52</b></td></tr><tr><td><b>9/9</b></td><td>—</td><td>19</td><td>—</td><td>—</td><td>—</td><td>18</td><td><b>37</b></td></tr><tr><td><b>9/8</b></td><td>—</td><td>17</td><td>—</td><td>—</td><td>—</td><td>17</td><td><b>34</b></td></tr><tr><td><b>9/7</b></td><td>—</td><td>19</td><td>—</td><td>—</td><td>—</td><td>21</td><td><b>40</b></td></tr><tr><td><b>9/4</b></td><td>—</td><td>11</td><td>—</td><td>11</td><td>—</td><td>18</td><td><b>40</b></td></tr><tr><td><b>9/3</b></td><td>—</td><td>24</td><td>—</td><td>23</td><td>—</td><td>—</td><td><b>47</b></td></tr><tr><td><b>9/2</b></td><td>—</td><td>24</td><td>—</td><td>25</td><td>—</td><td>21</td><td><b>70</b></td></tr><tr><td><b>9/1</b></td><td>—</td><td>—</td><td>—</td><td>25</td><td>—</td><td>17</td><td><b>42</b></td></tr><tr><td><b>8/31</b></td><td>—</td><td>18</td><td>—</td><td>24</td><td>—</td><td>20</td><td><b>62</b></td></tr><tr><td><b>8/28</b></td><td>—</td><td>24</td><td>—</td><td>23</td><td>—</td><td>23</td><td><b>70</b></td></tr><tr><td><b>8/27</b></td><td>—</td><td>15</td><td>—</td><td>23</td><td>—</td><td>—</td><td><b>38</b></td></tr><tr><td><b>8/26</b></td><td>—</td><td>17</td><td>—</td><td>23</td><td>—</td><td>19</td><td><b>59</b></td></tr><tr><td><b>8/25</b></td><td>—</td><td>23</td><td>—</td><td>21</td><td>—</td><td>18</td><td><b>62</b></td></tr><tr><td><b>8/24</b></td><td>—</td><td>28</td><td>—</td><td>25</td><td>—</td><td>20</td><td><b>73</b></td></tr><tr><td><b>8/21</b></td><td>—</td><td>23</td><td>—</td><td>15</td><td>—</td><td>25</td><td><b>63</b></td></tr><tr><td><b>8/20</b></td><td>—</td><td>24</td><td>—</td><td>20</td><td>—</td><td>18</td><td><b>62</b></td></tr><tr><td><b>8/19</b></td><td>—</td><td>18</td><td>—</td><td>21</td><td>—</td><td>17</td><td><b>56</b></td></tr><tr><td><b>8/18</b></td><td>—</td><td>21</td><td>—</td><td>17</td><td>—</td><td>20</td><td><b>58</b></td></tr><tr><td><b>8/14</b></td><td>—</td><td>18</td><td>—</td><td>20</td><td>—</td><td>17</td><td><b>55</b></td></tr><tr><td><b>8/13</b></td><td>—</td><td>18</td><td>—</td><td>17</td><td>—</td><td>16</td><td><b>51</b></td></tr><tr><td><b>8/12</b></td><td>—</td><td>22</td><td>—</td><td>20</td><td>—</td><td>20</td><td><b>62</b></td></tr><tr><td><b>8/11</b></td><td>—</td><td>22</td><td>—</td><td>21</td><td>—</td><td>21</td><td><b>64</b></td></tr><tr><td><b>8/10</b></td><td>—</td><td>26</td><td>—</td><td>22</td><td>—</td><td>27</td><td><b>75</b></td></tr><tr><td><b>8/7</b></td><td>—</td><td>11</td><td>—</td><td>20</td><td>—</td><td>15</td><td><b>46</b></td></tr><tr><td><b>8/6</b></td><td>—</td><td>20</td><td>—</td><td>19</td><td>—</td><td>18</td><td><b>57</b></td></tr><tr><td><b>8/5</b></td><td>—</td><td>18</td><td>—</td><td>18</td><td>—</td><td>18</td><td><b>54</b></td></tr><tr><td><b>8/4</b></td><td>—</td><td>15</td><td>—</td><td>17</td><td>—</td><td>16</td><td><b>48</b></td></tr><tr><td><b>8/3</b></td><td>—</td><td>23</td><td>—</td><td>19</td><td>—</td><td>19</td><td><b>61</b></td></tr><tr><td><b>7/31</b></td><td>—</td><td>12</td><td>—</td><td>21</td><td>—</td><td>—</td><td><b>33</b></td></tr><tr><td><b>7/30</b></td><td>—</td><td>22</td><td>—</td><td>15</td><td>—</td><td>21</td><td><b>58</b></td></tr><tr><td><b>7/29</b></td><td>—</td><td>19</td><td>—</td><td>14</td><td>—</td><td>15</td><td><b>48</b></td></tr><tr><td><b>7/27</b></td><td>—</td><td>20</td><td>—</td><td>15</td><td>—</td><td>20</td><td><b>55</b></td></tr><tr><td><b>7/24</b></td><td>—</td><td>15</td><td>—</td><td>15</td><td>—</td><td>—</td><td><b>30</b></td></tr><tr><td><b>7/23</b></td><td>—</td><td>15</td><td>—</td><td>13</td><td>—</td><td>—</td><td><b>28</b></td></tr><tr><td><b>7/22</b></td><td>—</td><td>12</td><td>—</td><td>14</td><td>—</td><td>13</td><td><b>39</b></td></tr><tr><td><b>7/21</b></td><td>—</td><td>16</td><td>—</td><td>16</td><td>—</td><td>15</td><td><b>47</b></td></tr><tr><td><b>7/20</b></td><td>—</td><td>17</td><td>—</td><td>15</td><td>—</td><td>15</td><td><b>47</b></td></tr><tr><td><b>7/16</b></td><td>—</td><td>16</td><td>—</td><td>13</td><td>—</td><td>19</td><td><b>48</b></td></tr><tr><td><b>7/15</b></td><td>—</td><td>15</td><td>—</td><td>13</td><td>—</td><td>20</td><td><b>48</b></td></tr><tr><td><b>7/14</b></td><td>—</td><td>16</td><td>—</td><td>11</td><td>—</td><td>12</td><td><b>39</b></td></tr><tr><td><b>7/13</b></td><td>—</td><td>13</td><td>—</td><td>15</td><td>—</td><td>13</td><td><b>41</b></td></tr><tr><td><b>7/10</b></td><td>—</td><td>12</td><td>—</td><td>8</td><td>—</td><td>13</td><td><b>33</b></td></tr><tr><td><b>7/9</b></td><td>—</td><td>11</td><td>—</td><td>12</td><td>—</td><td>15</td><td><b>38</b></td></tr><tr><td><b>7/8</b></td><td>—</td><td>18</td><td>—</td><td>11</td><td>—</td><td>18</td><td><b>47</b></td></tr><tr><td><b>7/7</b></td><td>—</td><td>10</td><td>—</td><td>10</td><td>—</td><td>10</td><td><b>30</b></td></tr><tr><td><b>7/6</b></td><td>—</td><td>14</td><td>—</td><td>11</td><td>—</td><td>14</td><td><b>39</b></td></tr><tr><td><b>7/3</b></td><td>—</td><td>—</td><td>—</td><td>14</td><td>—</td><td>17</td><td><b>31</b></td></tr><tr><td><b>7/2</b></td><td>—</td><td>—</td><td>—</td><td>9</td><td>—</td><td>13</td><td><b>22</b></td></tr><tr><td><b>7/1</b></td><td>—</td><td>6</td><td>—</td><td>8</td><td>—</td><td>11</td><td><b>25</b></td></tr></tbody></table></div></section>
+    <section><div class="sec-head"><h2>세팅로그 일별 건수 (팀원별)</h2><span class="check-label">2027년 1월부터 · 리셋됨</span></div>
+    <div class="sub" style="margin-bottom:10px">2027년 1월 1일부터 새로 집계해요. 그 이전 세팅 건수는 리셋해서 표시하지 않아요. 루틴업무는 그대로 유지돼요. 실시간 연동은 Apps Script 배포 후 적용돼요.</div>
+    <div style="overflow:auto;max-height:520px"><table><thead><tr><th>날짜</th><th>이슬지</th><th>장채운</th><th>김혜빈</th><th>최지수</th><th>김호현</th><th>합계</th></tr></thead><tbody><tr><td colspan="7">2027년 1월 1일부터 시작해요. 아직 기록이 없어요.</td></tr></tbody></table></div></section>
     <section><div class="summary-grid" id="summaryCards"></div></section>
     <section><h2>팀원별 현황</h2><div id="summaryTable"></div></section>
   </main>
@@ -404,11 +404,13 @@ const MEMBERS = [
   {name:'김호현', branch:'다이트 부산·천안'}
 ];
 const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-const LS_KEY = 'marketing1-team-tool-v3'; // v3: 간트/Top5 — v2 데이터는 그대로 이어받음
+const BOARD_START = '2027-01-01'; // 2027년 1월부터 시작 — 그 이전 건수는 리셋, 루틴업무는 유지
+const LS_KEY = 'marketing1-team-tool-v4-jan'; // v4: 1월 시작 리셋 — 루틴은 이어받고 건수/체크는 리셋, 예시 업무는 이슬지 담당으로
 
 let state = { tasks:[], routines:[], checks:[] };
 let selectedMember = localStorage.getItem('m1-selected-member') || '전체';
 let calCursor = new Date(); calCursor.setDate(1);
+if(new Date() < new Date(2027,0,1)) calCursor = new Date(2027, 0, 1); // 1월 시작 전에는 2027년 1월 달력부터
 
 const $ = s => document.querySelector(s);
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
@@ -753,18 +755,20 @@ const SEED_ROUTINES = [
     "비고": "원본주기 주 1회 · 대직 최지수/김혜빈"
   }
 ];
-/* mock 시드: 미리보기에서 바로 만져볼 수 있게 */
+/* mock 시드: 미리보기에서 바로 만져볼 수 있게.
+   예시 업무는 팀원 참고용이라 전부 이슬지 담당으로 둔다. 날짜는 2027년 1월 시작 기준. */
 function seedMock(){
-  const t=todayStr(), soon=ymd(new Date(Date.now()+2*86400000)), past=ymd(new Date(Date.now()-1*86400000));
+  const base = todayStr() < BOARD_START ? BOARD_START : todayStr();
+  const at = n => ymd(new Date(new Date(base+'T00:00:00').getTime()+n*86400000));
   return {
     tasks:[
-      {ID:uid('t'),담당자:'이슬지',우선순위:'높음',담당지점:'전체',업무명:'영업회의 자료 집계',등록일:t,마감일:soon,상태:'진행중',
-       하위할일:[{text:'지점별 수치 모으기',done:true},{text:'전주 대비 정리',done:false}],비고:'예시 데이터'},
-      {ID:uid('t'),담당자:'장채운',우선순위:'보통',담당지점:'플란 일산',업무명:'소재 리뷰 반영',등록일:t,마감일:past,상태:'할 일',하위할일:[],비고:'예시 데이터'},
-      {ID:'t-demo-1',담당자:'장채운',우선순위:'높음',담당지점:'플란 일산',업무명:'소재 기획',등록일:t,시작일:t,마감일:ymd(new Date(Date.now()+3*86400000)),상태:'진행중',하위할일:[{text:'레퍼런스 모으기',done:true},{text:'문구 확정',done:false}],비고:'예시 · 간트에서 끌어보세요',주간핵심:'Y'},
-      {ID:'t-demo-2',담당자:'장채운',우선순위:'높음',담당지점:'플란 일산',업무명:'심의 제출',등록일:t,시작일:ymd(new Date(Date.now()+4*86400000)),마감일:ymd(new Date(Date.now()+6*86400000)),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-1'},
-      {ID:'t-demo-3',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'세팅 완료 · 라이브',등록일:t,시작일:ymd(new Date(Date.now()+7*86400000)),마감일:ymd(new Date(Date.now()+7*86400000)),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-2',마일스톤:'Y'},
-      {ID:'t-demo-4',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'주간 기획회의',등록일:t,시작일:t,마감일:soon,상태:'진행중',하위할일:[],비고:'예시'}
+      {ID:'t-demo-0',담당자:'이슬지',우선순위:'높음',담당지점:'전체',업무명:'영업회의 자료 집계',등록일:base,시작일:base,마감일:at(2),상태:'진행중',
+       하위할일:[{text:'지점별 수치 모으기',done:false},{text:'전주 대비 정리',done:false}],비고:'예시 데이터'},
+      {ID:'t-demo-5',담당자:'이슬지',우선순위:'보통',담당지점:'플란 일산',업무명:'소재 리뷰 반영',등록일:base,시작일:base,마감일:at(1),상태:'할 일',하위할일:[],비고:'예시 데이터'},
+      {ID:'t-demo-1',담당자:'이슬지',우선순위:'높음',담당지점:'플란 일산',업무명:'소재 기획',등록일:base,시작일:base,마감일:at(3),상태:'진행중',하위할일:[{text:'레퍼런스 모으기',done:false},{text:'문구 확정',done:false}],비고:'예시 · 간트에서 끌어보세요',주간핵심:'Y'},
+      {ID:'t-demo-2',담당자:'이슬지',우선순위:'높음',담당지점:'플란 일산',업무명:'심의 제출',등록일:base,시작일:at(4),마감일:at(6),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-1'},
+      {ID:'t-demo-3',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'세팅 완료 · 라이브',등록일:base,시작일:at(7),마감일:at(7),상태:'할 일',하위할일:[],비고:'예시',선행업무ID:'t-demo-2',마일스톤:'Y'},
+      {ID:'t-demo-4',담당자:'이슬지',우선순위:'보통',담당지점:'마케팅1팀 총괄',업무명:'주간 기획회의',등록일:base,시작일:base,마감일:at(2),상태:'진행중',하위할일:[],비고:'예시'}
     ],
     routines: JSON.parse(JSON.stringify(SEED_ROUTINES)),
     checks:[]
@@ -772,8 +776,22 @@ function seedMock(){
 }
 function loadMock(){
   try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){}
-  try{ const old=localStorage.getItem('marketing1-team-tool-v2');
-    if(old){ const s=JSON.parse(old); saveMock(s); return s; } }catch(e){}
+  // 이전 버전 이어받기: 루틴업무는 유지, 건수(루틴 체크)는 리셋, 예시 업무는 전부 이슬지 담당으로
+  for(const key of ['marketing1-team-tool-v3','marketing1-team-tool-v2']){
+    try{
+      const old=localStorage.getItem(key);
+      if(old){
+        const s=JSON.parse(old);
+        s.routines = (s.routines && s.routines.length) ? s.routines : JSON.parse(JSON.stringify(SEED_ROUTINES));
+        s.tasks = (s.tasks||[]).map(t=>{
+          const isExample = String(t.ID||'').startsWith('t-demo-') || String(t['비고']||'').includes('예시');
+          return isExample ? {...t, 담당자:'이슬지'} : t;
+        });
+        s.checks = (s.checks||[]).filter(c=>String(c['기간키']||'') >= BOARD_START);
+        saveMock(s); return s;
+      }
+    }catch(e){}
+  }
   const s=seedMock(); saveMock(s); return s;
 }
 function saveMock(s=state){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){} }
@@ -795,7 +813,7 @@ function normalize(data){
   state.checks = data.checks||[];
 }
 async function loadAll(){
-  $('#modeBadge').textContent = IN_GAS ? 'Google Sheets 연결됨' : '미리보기 · 원본 루틴 25건 반영 (2026-12-21)';
+  $('#modeBadge').textContent = IN_GAS ? 'Google Sheets 연결됨' : '미리보기 · 루틴 25건 유지 · 건수는 2027년 1월부터 리셋';
   if(IN_GAS){
     try{ normalize(await gasCall('getAllData')); }
     catch(e){ toast('시트 불러오기 실패 — 미리보기 모드로 전환'); normalize(loadMock()); }
@@ -1193,7 +1211,7 @@ function renderWeekly(){
    KPI 출처: 2026_Q4_마케팅1팀_KPI > 마케팅1팀 탭 개인목표
    - 일 세팅건 10건 이상 / 주 5회 소재 기획(일반 4+크리에이티브 1) / 주 1회 랜딩 기획(수정 제외)
    - 루틴 목표는 루틴업무_마1 원본 주기 기준: Daily·상시=평일마다, 주1회=1, 주2회(화/목)=2, 대직·발생 시=목표 제외
-   - 평일 기준이라 공휴일은 반영하지 않음. 세팅 건수는 2026-12-18 스냅샷까지만 있음 */
+   - 평일 기준이라 공휴일은 반영하지 않음. 건수는 2027-01-01부터 집계(그 이전은 리셋), 루틴업무는 유지 */
 const KPI = { settingPerDay:10, creativePerWeek:5, landingPerWeek:1 };
 let treeOpen = {}; // key -> bool, 렌더 후에도 펼침 상태 유지
 let treeKeys = [];
@@ -1212,7 +1230,7 @@ function monthRange(ym){
   const [y,m]=ym.split('-').map(Number);
   return {start:ym+'-01', end:ymd(new Date(y,m,0))};
 }
-function elapsedEnd(end){ const t=todayStr(); return end<t?end:t; }
+function elapsedEnd(end){ const t=todayStr(); return end<t?end:t; } // 시작 전(2026년 12월)에는 목표 0으로 리셋 상태
 /* 세팅 일별 스냅샷 표(팀 전체 요약)를 읽어 담당자별 일별 건수로 변환 */
 function settingDaily(){
   const out={};
@@ -1221,8 +1239,9 @@ function settingDaily(){
   const heads=[...table.querySelectorAll('thead th')].map(th=>th.textContent.trim());
   table.querySelectorAll('tbody tr').forEach(tr=>{
     const cells=[...tr.querySelectorAll('td')].map(td=>td.textContent.trim());
-    const m=cells[0].match(/^(\d{1,2})\/(\d{1,2})$/); if(!m) return;
-    const date='2026-'+pad(+m[1])+'-'+pad(+m[2]); // 스냅샷은 2026년 7~12월
+    const m=cells[0].match(/^(?:(\d{4})\/)?(\d{1,2})\/(\d{1,2})$/); if(!m) return;
+    const date=(m[1]||'2027')+'-'+pad(+m[2])+'-'+pad(+m[3]); // 2027년 1월부터 집계, 연도 없으면 2027년으로 봄
+    if(date<BOARD_START) return; // 1월 이전 건수는 리셋
     heads.forEach((h,i)=>{
       if(i===0||h==='합계') return;
       const n=parseInt(cells[i],10);
@@ -1238,6 +1257,7 @@ function routineCycleRaw(r){
   return m?m[1].trim():r['주기'];
 }
 function routineExpected(member,start,end){
+  if(start<BOARD_START) start=BOARD_START;
   const upto=elapsedEnd(end);
   if(upto<start) return 0;
   const wd=weekdaysBetween(start,upto);
@@ -1273,9 +1293,10 @@ function memberChecks(member){
         name:r?r['루틴명']:'(삭제된 루틴)', cycle:r?routineCycleRaw(r):'',
         key:String(c['기간키']||''), date:checkDateOf(c),
         monthly:/^\d{4}-\d{2}$/.test(String(c['기간키']||''))};
-    }).filter(x=>x.member===member&&x.date);
+    }).filter(x=>x.member===member&&x.date&&x.date>=BOARD_START); // 1월 이전 체크 건수는 리셋
 }
 function goalStats(member,start,end,settingMap){
+  if(start<BOARD_START) start=BOARD_START; // KPI 목표·달성 모두 2027년 1월 시작 기준
   const tasks=state.tasks.filter(t=>t['담당자']===member&&treeDateOf(t)>=start&&treeDateOf(t)<=end);
   const taskDone=tasks.filter(t=>t['상태']==='완료').length;
   const taskOverdue=tasks.filter(t=>t['상태']!=='완료'&&dday(t['마감일'])!==null&&dday(t['마감일'])<0).length;
@@ -1284,9 +1305,7 @@ function goalStats(member,start,end,settingMap){
   const rGoal=routineExpected(member,start,end);
   const settingList=(settingMap[member]||[]).filter(x=>x.date>=start&&x.date<=end);
   const settingDone=settingList.reduce((a,x)=>a+x.count,0);
-  // 세팅 목표는 데이터가 있는 날까지만: 스냅샷 마지막 날짜(2026-12-18)와 오늘 중 이른 날
-  const settingUpto=elapsedEnd(end)<='2026-12-18'?elapsedEnd(end):'2026-12-18';
-  const sGoal=KPI.settingPerDay*weekdaysBetween(start,settingUpto);
+  const sGoal=KPI.settingPerDay*weekdaysBetween(start,elapsedEnd(end));
   const elapsedWd=weekdaysBetween(start,elapsedEnd(end));
   const creative=tasks.filter(t=>/소재\s*기획/.test(t['업무명'])&&t['상태']==='완료').length;
   const landing=tasks.filter(t=>/랜딩\s*기획/.test(t['업무명'])&&t['상태']==='완료').length;
@@ -1301,7 +1320,7 @@ function goalStats(member,start,end,settingMap){
 }
 function totalCard(title,member,start,end,settingMap){
   const s=goalStats(member,start,end,settingMap);
-  const line=(label,done,goal,short,extra)=>`<div class="row"><span>${label}</span><b>${goal?`${done}/${goal}건 · ${Math.round(done/goal*100)}% ${short?`<span class="short">미달 ${short}건</span>`:'<span class="ok">달성</span>'}`:'데이터 없음'}${extra||''}</b></div>`;
+  const line=(label,done,goal,short,extra)=>`<div class="row"><span>${label}</span><b>${goal?`${done}/${goal}건 · ${Math.round(done/goal*100)}% ${short?`<span class="short">미달 ${short}건</span>`:'<span class="ok">달성</span>'}`:(todayStr()<BOARD_START?'0건 · 2027년 1월 1일부터 시작':'데이터 없음')}${extra||''}</b></div>`;
   return `<div class="tree-total"><h3>${esc(member)} · ${esc(title)}</h3>
     <div class="meta">${esc(start)} ~ ${esc(end)} · KPI: 일 세팅 ${KPI.settingPerDay}건 · 주 소재 기획 ${KPI.creativePerWeek}회 · 주 랜딩 기획 ${KPI.landingPerWeek}회</div>
     ${line('세팅',s.settingDone,s.settingGoal,s.settingShort)}
@@ -1317,12 +1336,14 @@ function renderTree(){
   const extraMembers=Object.keys(settingMap).filter(n=>!MEMBERS.some(m=>m.name===n));
   const allMembers=[...MEMBERS.map(m=>m.name),...extraMembers];
   const members=selectedMember==='전체'?allMembers:allMembers.filter(n=>n===selectedMember);
-  const {mon,sun}=weekRange();
-  const ym=todayStr().slice(0,7), mr=monthRange(ym);
+  const beforeStart=todayStr()<BOARD_START;
+  const wr=beforeStart?{mon:mondayOf(BOARD_START),sun:addDays(mondayOf(BOARD_START),6)}:weekRange();
+  const mon=wr.mon, sun=wr.sun;
+  const ym=beforeStart?BOARD_START.slice(0,7):todayStr().slice(0,7), mr=monthRange(ym);
   document.querySelector('#treeTotals').innerHTML=
-    `<div class="tree-totals">${members.map(n=>totalCard('이번 주 총합',n,mon,sun,settingMap)).join('')}</div>
-     <div class="tree-totals">${members.map(n=>totalCard('이번 달 총합',n,mr.start,mr.end,settingMap)).join('')}</div>
-     <div class="sub" style="margin-bottom:18px">목표는 평일 기준이에요(공휴일 미반영). 세팅은 2026-12-18 스냅샷까지의 건수라, 그 이후 날짜는 목표에서도 빼고 계산했어요. 소재·랜딩 기획은 업무명에 “소재 기획”·“랜딩 기획”이 들어간 완료 업무만 세요.</div>`;
+    `<div class="tree-totals">${members.map(n=>totalCard(beforeStart?'1월 첫 주 총합':'이번 주 총합',n,mon,sun,settingMap)).join('')}</div>
+     <div class="tree-totals">${members.map(n=>totalCard(beforeStart?'2027년 1월 총합':'이번 달 총합',n,mr.start,mr.end,settingMap)).join('')}</div>
+     <div class="sub" style="margin-bottom:18px">목표는 평일 기준이에요(공휴일 미반영). 건수는 2027년 1월 1일부터 집계하고 그 이전 건수는 리셋했어요. 루틴업무는 그대로 유지돼요. 소재·랜딩 기획은 업무명에 “소재 기획”·“랜딩 기획”이 들어간 완료 업무만 세요.</div>`;
   treeKeys=[];
   const openAttr=(key,def)=>{ treeKeys.push(key);
     const v=key in treeOpen?treeOpen[key]:def; return v?' open':''; };
@@ -1335,7 +1356,7 @@ function renderTree(){
     mChecks.forEach(x=>months.add(x.date.slice(0,7)));
     mSetting.forEach(x=>months.add(x.date.slice(0,7)));
     months.add(ym);
-    const monthList=[...months].sort().reverse();
+    const monthList=[...months].filter(m=>m>=BOARD_START.slice(0,7)).sort().reverse();
     const branch=(MEMBERS.find(m=>m.name===member)||{}).branch||'세팅로그 기록만 있음';
     const monthHtml=monthList.map(month=>{
       const {start,end}=monthRange(month);
@@ -1394,7 +1415,7 @@ function renderTree(){
       </details>`;
     }).join('');
     return `<details class="tree-node tree-member-node" data-tree-key="${esc(member)}"${openAttr(member,selectedMember===member||selectedMember==='전체')}>
-      <summary>${esc(member)}<span class="tree-meta">${esc(branch)} · 업무 ${mTasks.length}건 · 루틴 체크 ${mChecks.length}건 · 세팅 누적 ${mSetting.reduce((a,x)=>a+x.count,0)}건</span></summary>
+      <summary>${esc(member)}<span class="tree-meta">${esc(branch)} · 업무 ${mTasks.filter(t=>treeDateOf(t)>=BOARD_START).length}건 · 루틴 체크 ${mChecks.length}건 · 세팅 누적 ${mSetting.reduce((a,x)=>a+x.count,0)}건</span></summary>
       ${monthHtml}</details>`;
   }).join('')||'<div class="empty">보여줄 담당자가 없어요</div>';
   box.querySelectorAll('[data-tree-key]').forEach(el=>el.addEventListener('toggle',()=>{
@@ -1525,7 +1546,9 @@ function renderExternal(){
     h+='<ul>'+rs.routines.map(r=>`<li><b>${esc2(r.member)}</b> · ${esc2(r.cycle)} · ${esc2(r.name)} <span class="sub">대직 ${esc2(r.deputy1)}/${esc2(r.deputy2)}</span></li>`).join('')+'</ul>';
   }
   const sl=d.settingLog;
-  if(sl){
+  if(sl && todayStr()<BOARD_START){
+    h+='<h3>세팅로그 건수</h3><p class="sub">2027년 1월 1일부터 새로 집계해요. 그 이전 건수는 리셋해서 표시하지 않아요.</p>';
+  } else if(sl){
     h+='<h3>세팅로그 최근일 ('+esc2(sl.latestDate)+') 담당자별 건수</h3><div class="summary-grid">'+sl.counts.map(c=>`<div class="card"><b>${esc2(c.member)}</b><div class="sub">${c.count}건</div></div>`).join('')+'</div>';
     Object.keys(sl.byMember||{}).forEach(m=>{ h+='<h4>'+esc2(m)+'</h4><ul>'+sl.byMember[m].map(x=>`<li>${esc2(x.campaign)}${x.note?' <span class="sub">('+esc2(x.note)+')</span>':''}</li>`).join('')+'</ul>'; });
     if(sl.today&&sl.today.length) h+='<h3>금일세팅건 ('+sl.today.length+'건)</h3><ul>'+sl.today.map(x=>`<li>${esc2(x.campaign)} <span class="sub">${esc2(x.branch)}</span></li>`).join('')+'</ul>';
