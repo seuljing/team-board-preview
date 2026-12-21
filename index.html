@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마케팅1팀 업무·루틴 보드</title>
+<style>
+  /* 디자인 기준: 흰 배경·먹색·네이비 1색, 선 대신 여백/배경으로 구분,
+     자간 -6% 수준(tight), 강조는 한 곳만, 카드 테두리 남발 금지 */
+  :root{
+    --ink:#191c20; --muted:#6b7280; --navy:#1e3a5f; --bg:#ffffff;
+    --surface:#f5f6f8; --surface2:#eef1f5;
+    --red:#d64545; --yellow:#d9a400; --blue:#3b6fd4;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;
+    letter-spacing:-.04em;line-height:1.45}
+  h1{font-size:22px;letter-spacing:-.06em;margin:0}
+  h2{font-size:16px;letter-spacing:-.06em;margin:0 0 12px}
+  button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select,textarea{font:inherit;letter-spacing:-.03em}
+  .wrap{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:20px}
+  .sub{color:var(--muted);font-size:13px;margin-top:4px}
+  .mode{font-size:12px;color:var(--navy);background:var(--surface2);padding:5px 10px;border-radius:999px}
+
+  /* 멤버 선택: 선택지 줄이기 — 이름 6개만, 크게(피츠) */
+  .members{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .member{padding:11px 18px;border-radius:999px;background:var(--surface);font-weight:600;font-size:15px;min-height:44px}
+  .member.on{background:var(--navy);color:#fff}
+  .member small{display:block;font-weight:400;font-size:11px;opacity:.75}
+
+  .tabs{display:flex;gap:6px;margin-bottom:24px;background:var(--surface);padding:5px;border-radius:12px;width:fit-content;max-width:100%}
+  .tab{padding:10px 18px;border-radius:9px;font-weight:600;min-height:42px}
+  .tab.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+
+  /* 빠른 추가: 한 줄 입력 + Enter */
+  .quick{display:flex;gap:8px;margin-bottom:28px}
+  .quick input{flex:1;padding:14px 16px;border:1px solid #d7dce3;border-radius:12px;font-size:15px;min-width:0}
+  .quick input:focus{outline:2px solid var(--navy);outline-offset:1px}
+  .cta{background:var(--navy);color:#fff;padding:14px 22px;border-radius:12px;font-weight:700;min-height:48px}
+  .ghost{background:var(--surface);padding:10px 16px;border-radius:10px;font-weight:600;min-height:42px}
+  .ghost:hover{background:var(--surface2)}
+
+  section{margin-bottom:36px}
+  .sec-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+  .empty{color:var(--muted);background:var(--surface);border-radius:var(--radius);padding:22px;text-align:center}
+
+  /* 루틴: 주기 3묶음(밀러), 원클릭 큰 체크 */
+  .routine-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+  .routine-col{background:var(--surface);border-radius:var(--radius);padding:16px}
+  .routine-col h3{margin:0 0 4px;font-size:14px;color:var(--navy)}
+  .period{font-size:12px;color:var(--muted);margin-bottom:12px}
+  .routine{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:10px;padding:12px;margin-bottom:8px}
+  .check{width:28px;height:28px;flex:0 0 28px;border-radius:50%;background:var(--surface2);
+    display:grid;place-items:center;font-size:15px;color:transparent}
+  .check.done{background:var(--navy);color:#fff}
+  .routine .name{flex:1;font-weight:600}
+  .done-text{text-decoration:line-through;color:var(--muted)}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px}
+  .icon-btn{color:var(--muted);padding:4px 6px;font-size:13px}
+
+  /* 칸반: 할 일 / 진행중 / 완료 — 선 없이 배경으로 */
+  .kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  @media(max-width:820px){.kanban{grid-template-columns:1fr}}
+  .col{background:var(--surface);border-radius:var(--radius);padding:14px;min-height:120px}
+  .col h3{margin:2px 4px 12px;font-size:14px}
+  .col h3 span{color:var(--muted);font-weight:400}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px}
+  .card.overdue{background:#fdf1f1}
+  .card.soon{background:#fdf8e7}
+  .card-top{display:flex;gap:8px;align-items:flex-start}
+  .flag{font-size:15px;line-height:1.3}
+  .flag.높음{color:var(--red)} .flag.보통{color:var(--yellow)} .flag.낮음{color:var(--blue)}
+  .title{flex:1;font-weight:700;font-size:15px;word-break:keep-all}
+  .dday{font-weight:800;font-size:13px;white-space:nowrap}
+  .dday.over{color:var(--red)} .dday.soon{color:#9a7400}
+  .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;background:var(--navy);border-radius:99px;transition:width .25s}
+  .progress-txt{font-size:12px;color:var(--muted)}
+  .subs{margin-top:10px;display:grid;gap:6px}
+  .sub-item{display:flex;gap:8px;align-items:center;font-size:14px}
+  .sub-item input{width:20px;height:20px;accent-color:var(--navy)}
+  .sub-item span{flex:1}
+  .sub-add{display:flex;gap:6px;margin-top:8px}
+  .sub-add input{flex:1;min-width:0;padding:9px 10px;border:1px solid #d7dce3;border-radius:8px}
+  .card-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+  .chip{background:var(--surface);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:34px}
+  .chip:hover{background:var(--surface2)}
+
+  /* 캘린더 */
+  .cal-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .cal-head h2{margin:0}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .dow{text-align:center;font-size:12px;color:var(--muted);padding:6px 0}
+  .day{background:var(--surface);border-radius:10px;min-height:104px;padding:8px;cursor:pointer}
+  .day.other{opacity:.38}
+  .day.today{background:var(--surface2);outline:2px solid var(--navy)}
+  .day .num{font-weight:700;font-size:13px;margin-bottom:6px}
+  .cal-task{background:#fff;border-radius:7px;padding:5px 7px;font-size:12px;margin-bottom:5px;line-height:1.35}
+  .cal-task.overdue{background:#fdf1f1}
+  @media(max-width:700px){.day{min-height:76px;padding:5px}.cal-task{font-size:11px}}
+
+  /* 요약 */
+  .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+  .sum{background:var(--surface);border-radius:var(--radius);padding:18px}
+  .sum .big{font-size:30px;font-weight:800;letter-spacing:-.06em;color:var(--navy)}
+  table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:var(--radius);overflow:hidden}
+  th,td{padding:12px 14px;text-align:left;font-size:14px}
+  th{color:var(--muted);font-size:12px}
+
+  /* 모달 폼: 필드 서너 개씩 묶기 */
+  dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);box-shadow:0 18px 60px rgba(0,0,0,.2)}
+  dialog::backdrop{background:rgba(20,24,32,.45)}
+  .form{padding:24px}
+  .form h2{font-size:19px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13px;font-weight:700;margin-bottom:6px}
+  .field input,.field select,.field textarea{width:100%;padding:12px;border:1px solid #d7dce3;border-radius:10px;background:#fff}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.row2{grid-template-columns:1fr}}
+  .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
+    padding:12px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>마케팅1팀 업무·루틴 보드</h1>
+      <div class="sub" id="todayLine"></div>
+    </div>
+    <span class="mode" id="modeBadge">불러오는 중…</span>
+  </header>
+
+  <nav class="members" id="members" aria-label="팀원 선택"></nav>
+
+  <nav class="tabs" aria-label="화면 전환">
+    <button class="tab on" data-tab="board">개인 업무 보드</button>
+    <button class="tab" data-tab="calendar">월간 캘린더</button>
+    <button class="tab" data-tab="summary">팀 전체 요약</button>
+    <button class="tab" data-tab="external">원본 시트 연동</button>
+  </nav>
+
+  <!-- 빠른 추가 -->
+  <div class="quick">
+    <input id="quickInput" placeholder="빠른 추가 — 업무명을 쓰고 Enter (선택한 담당자로 바로 등록)">
+    <button class="cta" id="quickBtn">추가</button>
+  </div>
+
+  <main id="view-board">
+    <section>
+      <div class="sec-head"><h2>반복 루틴</h2><button class="ghost" id="addRoutineBtn">+ 루틴 등록</button></div>
+      <div class="routine-grid" id="routineGrid"></div>
+    </section>
+    <section>
+      <div class="sec-head"><h2>업무 칸반</h2><button class="ghost" id="addTaskBtn">+ 업무 상세 등록</button></div>
+      <div class="kanban" id="kanban"></div>
+    </section>
+  </main>
+
+  <main id="view-calendar" class="hidden">
+    <div class="cal-head">
+      <button class="ghost" id="prevMonth">‹ 이전</button>
+      <h2 id="calTitle"></h2>
+      <button class="ghost" id="nextMonth">다음 ›</button>
+      <button class="ghost" id="thisMonth">이번 달</button>
+    </div>
+    <div class="sub" style="margin-bottom:10px">날짜를 누르면 그 날짜가 마감일인 업무를 바로 추가할 수 있어요.</div>
+    <div class="cal" id="calendar"></div>
+  </main>
+
+  <main id="view-external" class="hidden">
+    <section><div class="sec-head"><h2>원본 시트 불러오기 (읽기 전용)</h2><button class="cta" id="loadExternalBtn">지금 불러오기</button></div>
+    <div class="sub">세팅로그 일별 데이터와 루틴업무_마1(지점별 담당자·팀원별 루틴)을 조회만 합니다. 원본 시트는 수정하지 않아요.</div>
+    <div id="externalBody"><p class="sub">아직 불러오지 않았어요.</p></div></section>
+  </main>
+  <main id="view-summary" class="hidden">
+    <section><div class="summary-grid" id="summaryCards"></div></section>
+    <section><h2>팀원별 현황</h2><div id="summaryTable"></div></section>
+  </main>
+</div>
+
+<dialog id="taskDialog"><form class="form" method="dialog" id="taskForm">
+  <h2 id="taskFormTitle">업무 등록</h2>
+  <input type="hidden" id="f-id">
+  <div class="field"><label>업무명 *</label><input id="f-title" required></div>
+  <div class="row2">
+    <div class="field"><label>담당자</label><select id="f-member"></select></div>
+    <div class="field"><label>우선순위</label>
+      <select id="f-priority"><option>높음</option><option selected>보통</option><option>낮음</option></select></div>
+  </div>
+  <div class="field"><label>담당 지점</label><input id="f-branch" placeholder="예: 플란 일산"></div>
+  <div class="row2">
+    <div class="field"><label>등록일</label><input type="date" id="f-created"></div>
+    <div class="field"><label>마감일</label><input type="date" id="f-due"></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>상태</label>
+      <select id="f-status"><option>할 일</option><option selected>진행중</option><option>완료</option></select></div>
+    <div class="field"><label>비고</label><input id="f-note"></div>
+  </div>
+  <div class="form-actions">
+    <button type="button" class="ghost" data-close>취소</button>
+    <button type="submit" class="cta">저장</button>
+  </div>
+</form></dialog>
+
+<dialog id="routineDialog"><form class="form" method="dialog" id="routineForm">
+  <h2 id="routineFormTitle">루틴 등록</h2>
+  <input type="hidden" id="r-id">
+  <div class="field"><label>루틴명 *</label><input id="r-title" required placeholder="예: DB 목표 달성 보고 (10:30 전)"></div>
+  <div class="row2">
+    <div class="field"><label>담당자</label><select id="r-member"></select></div>
+    <div class="field"><label>주기</label>
+      <select id="r-cycle"><option>일별</option><option>주간</option><option>월간</option></select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>우선순위</label>
+      <select id="r-priority"><option>높음</option><option selected>보통</option><option>낮음</option></select></div>
+    <div class="field"><label>담당 지점</label><input id="r-branch"></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>시작 시간</label><input type="time" id="r-start"></div>
+    <div class="field"><label>종료 시간</label><input type="time" id="r-end"></div>
+  </div>
+  <div class="field"><label>비고 (대직자·원본 주기 등)</label><input id="r-note"></div>
+  <div class="form-actions">
+    <button type="button" class="ghost" data-close>취소</button>
+    <button type="submit" class="cta">저장</button>
+  </div>
+</form></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 데이터 계층: Apps Script / mock(localStorage) 폴백 ================= */
+const MEMBERS = [
+  {name:'이슬지', branch:'마케팅1팀 총괄'},
+  {name:'장채운', branch:'플란 일산 / 다이트 창원'},
+  {name:'김혜빈', branch:'다이트 대전(메인) / 플란 일산(보조)'},
+  {name:'최지수', branch:'다이트 인천(부평)·천안·대구'},
+  {name:'김호현', branch:'다이트 부산·천안'}
+];
+const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const LS_KEY = 'marketing1-team-tool-v1';
+
+let state = { tasks:[], routines:[], checks:[] };
+let selectedMember = localStorage.getItem('m1-selected-member') || '전체';
+let calCursor = new Date(); calCursor.setDate(1);
+
+const $ = s => document.querySelector(s);
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+
+/* 날짜 유틸 — 기간키는 Code.gs와 동일 규칙 */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const todayStr = () => ymd(new Date());
+function isoWeekKey(d){
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - day);
+  const yearStart = new Date(Date.UTC(x.getUTCFullYear(),0,1));
+  const week = Math.ceil((((x - yearStart)/86400000) + 1)/7);
+  return x.getUTCFullYear() + '-W' + pad(week);
+}
+function periodKey(cycle, d=new Date()){
+  if(cycle==='일별') return ymd(d);
+  if(cycle==='주간') return isoWeekKey(d);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1); // 월간
+}
+function periodLabel(cycle){
+  const d=new Date();
+  if(cycle==='일별') return '오늘 ' + ymd(d);
+  if(cycle==='주간') return '이번 주 ' + isoWeekKey(d);
+  return '이번 달 ' + d.getFullYear()+'-'+pad(d.getMonth()+1);
+}
+function dday(due){
+  if(!due) return null;
+  const a=new Date(todayStr()+'T00:00:00'), b=new Date(String(due).slice(0,10)+'T00:00:00');
+  return Math.round((b-a)/86400000);
+}
+function ddayText(due){
+  const n=dday(due); if(n===null) return '';
+  if(n<0) return {text:'D+'+Math.abs(n)+' 지연', cls:'over'};
+  if(n===0) return {text:'D-Day 오늘 마감', cls:'over'};
+  if(n<=3) return {text:'D-'+n+' 임박', cls:'soon'};
+  return {text:'D-'+n, cls:''};
+}
+
+/* mock 시드: 미리보기에서 바로 만져볼 수 있게 */
+function seedMock(){
+  const t=todayStr(), soon=ymd(new Date(Date.now()+2*86400000)), past=ymd(new Date(Date.now()-1*86400000));
+  return {
+    tasks:[
+      {ID:uid('t'),담당자:'이슬지',우선순위:'높음',담당지점:'전체',업무명:'영업회의 자료 집계',등록일:t,마감일:soon,상태:'진행중',
+       하위할일:[{text:'지점별 수치 모으기',done:true},{text:'전주 대비 정리',done:false}],비고:'예시 데이터'},
+      {ID:uid('t'),담당자:'장채운',우선순위:'보통',담당지점:'플란 일산',업무명:'소재 리뷰 반영',등록일:t,마감일:past,상태:'할 일',하위할일:[],비고:'예시 데이터'}
+    ],
+    routines:[
+      {루틴ID:uid('r'),담당자:'이슬지',주기:'일별',우선순위:'높음',담당지점:'전체',루틴명:'DB 목표 달성 보고',활성여부:'Y',시작시간:'09:30',종료시간:'10:30',비고:'예시'},
+      {루틴ID:uid('r'),담당자:'이슬지',주기:'주간',우선순위:'보통',담당지점:'전체',루틴명:'팀회의 · 영업회의 준비',활성여부:'Y'},
+      {루틴ID:uid('r'),담당자:'이슬지',주기:'월간',우선순위:'높음',담당지점:'전체',루틴명:'CPA 메인 광고주 정산 (첫 영업일)',활성여부:'Y'}
+    ],
+    checks:[]
+  };
+}
+function loadMock(){
+  try{ const raw=localStorage.getItem(LS_KEY); if(raw) return JSON.parse(raw); }catch(e){}
+  const s=seedMock(); saveMock(s); return s;
+}
+function saveMock(s=state){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){} }
+
+function gasCall(fn, ...args){
+  return new Promise((resolve,reject)=>{
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+  });
+}
+
+/* 시트 행 → 화면 모델 정규화 */
+function normalize(data){
+  state.tasks = (data.tasks||[]).map(t=>{
+    let subs=t['하위할일'];
+    if(!Array.isArray(subs)){ try{ subs=JSON.parse(t['하위할일_JSON']||'[]'); }catch(e){ subs=[]; } }
+    return {...t, 하위할일:subs, 등록일:String(t['등록일']||'').slice(0,10), 마감일:String(t['마감일']||'').slice(0,10)};
+  });
+  state.routines = (data.routines||[]).filter(r=>String(r['활성여부']||'Y')!=='N');
+  state.checks = data.checks||[];
+}
+async function loadAll(){
+  $('#modeBadge').textContent = IN_GAS ? 'Google Sheets 연결됨' : '미리보기 모드 (이 브라우저에 저장)';
+  if(IN_GAS){
+    try{ normalize(await gasCall('getAllData')); }
+    catch(e){ toast('시트 불러오기 실패 — 미리보기 모드로 전환'); normalize(loadMock()); }
+  } else normalize(loadMock());
+  renderAll();
+}
+async function persistTask(task){
+  task['진행률'] = progressOf(task);
+  if(task.하위할일.length && task['진행률']===100) task['상태']='완료';
+  if(IN_GAS){ try{ await gasCall('saveTask', task); }catch(e){ toast('저장 실패: '+e.message); } }
+  else saveMock();
+}
+async function persistDeleteTask(id){
+  if(IN_GAS){ try{ await gasCall('deleteTask', id); }catch(e){ toast('삭제 실패'); } } else saveMock();
+}
+async function persistRoutine(r){
+  if(IN_GAS){ try{ await gasCall('saveRoutine', r); }catch(e){ toast('저장 실패: '+e.message); } } else saveMock();
+}
+async function persistDeleteRoutine(id){
+  state.checks = state.checks.filter(c=>String(c['루틴ID'])!==String(id));
+  if(IN_GAS){ try{ await gasCall('deleteRoutine', id); }catch(e){ toast('삭제 실패'); } } else saveMock();
+}
+async function persistToggleCheck(key, routine){
+  const found = state.checks.find(c=>String(c['기간키'])===key && String(c['루틴ID'])===String(routine['루틴ID']));
+  if(found) found['완료여부'] = found['완료여부']==='Y' ? 'N' : 'Y';
+  else state.checks.push({기간키:key, 루틴ID:routine['루틴ID'], 담당자:routine['담당자'], 완료여부:'Y', 체크시각:new Date().toISOString()});
+  renderRoutines(); renderSummary();
+  if(IN_GAS){ try{ await gasCall('toggleRoutineCheck', key, routine['루틴ID'], routine['담당자']); }catch(e){ toast('체크 저장 실패'); loadAll(); } }
+  else saveMock();
+}
+
+/* ================= 렌더 ================= */
+const flag = p => `<span class="flag ${esc(p)}" title="우선순위 ${esc(p)}">⚑</span>`;
+const progressOf = t => !t.하위할일.length ? (t['상태']==='완료'?100:0)
+  : Math.round(t.하위할일.filter(s=>s.done).length / t.하위할일.length * 100);
+const visibleTasks = () => state.tasks.filter(t=>selectedMember==='전체' || t['담당자']===selectedMember);
+const visibleRoutines = () => state.routines.filter(r=>selectedMember==='전체' || r['담당자']===selectedMember);
+const defaultMember = () => selectedMember==='전체' ? MEMBERS[0].name : selectedMember;
+
+function renderMembers(){
+  const names=['전체',...MEMBERS.map(m=>m.name)];
+  $('#members').innerHTML = names.map(n=>{
+    const m=MEMBERS.find(x=>x.name===n);
+    return `<button class="member ${selectedMember===n?'on':''}" data-member="${esc(n)}">${esc(n)}${m?`<small>${esc(m.branch)}</small>`:''}</button>`;
+  }).join('');
+  document.querySelectorAll('[data-member]').forEach(b=>b.onclick=()=>{
+    selectedMember=b.dataset.member;
+    localStorage.setItem('m1-selected-member', selectedMember); // 마지막 선택 멤버 기억
+    renderAll();
+  });
+  const opts=MEMBERS.map(m=>`<option>${esc(m.name)}</option>`).join('');
+  $('#f-member').innerHTML=opts; $('#r-member').innerHTML=opts;
+}
+
+function isChecked(r){
+  const key=periodKey(r['주기']);
+  const c=state.checks.find(x=>String(x['기간키'])===key && String(x['루틴ID'])===String(r['루틴ID']));
+  return c && c['완료여부']==='Y';
+}
+function renderRoutines(){
+  const cycles=['일별','주간','월간'];
+  $('#routineGrid').innerHTML = cycles.map(cycle=>{
+    const list=visibleRoutines().filter(r=>r['주기']===cycle).sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
+    const done=list.filter(isChecked).length;
+    const items=list.length ? list.map(r=>{
+      const checked=isChecked(r);
+      return `<div class="routine">
+        <button class="check ${checked?'done':''}" data-check="${esc(r['루틴ID'])}" aria-label="완료 체크">✓</button>
+        <div class="name"><span class="${checked?'done-text':''}">${flag(r['우선순위'])} ${esc(r['루틴명'])}</span>
+          <div class="meta">${esc(r['담당자'])}${r['담당지점']?' · '+esc(r['담당지점']):''}${r['시작시간']||r['종료시간']?' · 🕐 '+esc(r['시작시간']||'')+(r['종료시간']?'~'+esc(r['종료시간']):''):''}${r['비고']?' · '+esc(r['비고']):''}</div></div>
+        <button class="icon-btn" data-edit-routine="${esc(r['루틴ID'])}">수정</button>
+        <button class="icon-btn" data-del-routine="${esc(r['루틴ID'])}">삭제</button>
+      </div>`;
+    }).join('') : '<div class="empty">등록된 루틴이 없어요</div>';
+    return `<div class="routine-col"><h3>${cycle} 루틴</h3>
+      <div class="period">${periodLabel(cycle)} · ${done}/${list.length} 완료</div>${items}</div>`;
+  }).join('');
+  document.querySelectorAll('[data-check]').forEach(b=>b.onclick=()=>{
+    const r=state.routines.find(x=>String(x['루틴ID'])===b.dataset.check);
+    if(r) persistToggleCheck(periodKey(r['주기']), r);
+  });
+  document.querySelectorAll('[data-edit-routine]').forEach(b=>b.onclick=()=>openRoutineForm(b.dataset.editRoutine));
+  document.querySelectorAll('[data-del-routine]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('이 루틴과 체크 이력을 삭제할까요?')) return;
+    state.routines=state.routines.filter(r=>String(r['루틴ID'])!==b.dataset.delRoutine);
+    await persistDeleteRoutine(b.dataset.delRoutine); renderAll(); toast('루틴 삭제됨');
+  });
+}
+
+function taskCard(t){
+  const p=progressOf(t), dd=ddayText(t['마감일']), n=dday(t['마감일']);
+  const cls = t['상태']!=='완료' && n!==null && n<0 ? 'overdue' : (t['상태']!=='완료' && n!==null && n<=3 ? 'soon' : '');
+  const subs=t.하위할일.map((s,i)=>`<label class="sub-item">
+      <input type="checkbox" data-sub="${esc(t.ID)}:${i}" ${s.done?'checked':''}>
+      <span class="${s.done?'done-text':''}">${esc(s.text)}</span>
+      <button type="button" class="icon-btn" data-sub-del="${esc(t.ID)}:${i}">✕</button></label>`).join('');
+  const doneCount=t.하위할일.filter(s=>s.done).length;
+  return `<article class="card ${cls}">
+    <div class="card-top">${flag(t['우선순위'])}
+      <div class="title ${t['상태']==='완료'?'done-text':''}">${esc(t['업무명'])}</div>
+      ${dd?`<span class="dday ${dd.cls}">${dd.text}</span>`:''}</div>
+    <div class="meta">${esc(t['담당자'])}${t['담당지점']?' · '+esc(t['담당지점']):''}
+      · 등록 ${esc(t['등록일']||'-')}${t['마감일']?' → 마감 '+esc(t['마감일']):''}${t['비고']?' · '+esc(t['비고']):''}</div>
+    <div class="bar"><i style="width:${p}%"></i></div>
+    <div class="progress-txt">진행률 ${p}%${t.하위할일.length?` (하위 할 일 ${doneCount}/${t.하위할일.length})`:''}</div>
+    ${subs?`<div class="subs">${subs}</div>`:''}
+    <div class="sub-add"><input placeholder="하위 할 일 추가 후 Enter" data-sub-input="${esc(t.ID)}">
+      <button class="chip" data-sub-add="${esc(t.ID)}">추가</button></div>
+    <div class="card-actions">
+      ${['할 일','진행중','완료'].filter(s=>s!==t['상태']).map(s=>`<button class="chip" data-move="${esc(t.ID)}:${s}">${s}로</button>`).join('')}
+      <button class="chip" data-edit-task="${esc(t.ID)}">수정</button>
+      <button class="chip" data-del-task="${esc(t.ID)}">삭제</button>
+    </div></article>`;
+}
+function renderKanban(){
+  const cols=['할 일','진행중','완료'];
+  const order={'높음':0,'보통':1,'낮음':2};
+  $('#kanban').innerHTML=cols.map(col=>{
+    const list=visibleTasks().filter(t=>(t['상태']||'진행중')===col)
+      .sort((a,b)=>(order[a['우선순위']]-order[b['우선순위']]) || String(a['마감일']||'9999').localeCompare(String(b['마감일']||'9999')));
+    return `<div class="col"><h3>${col} <span>${list.length}건</span></h3>
+      ${list.length?list.map(taskCard).join(''):'<div class="empty">없어요</div>'}</div>`;
+  }).join('');
+  bindTaskEvents();
+}
+function findTask(id){ return state.tasks.find(t=>String(t.ID)===String(id)); }
+function bindTaskEvents(){
+  document.querySelectorAll('[data-sub]').forEach(cb=>cb.onchange=async()=>{
+    const [id,i]=cb.dataset.sub.split(':'); const t=findTask(id); if(!t) return;
+    t.하위할일[+i].done=cb.checked; await persistTask(t); renderAll();
+  });
+  document.querySelectorAll('[data-sub-del]').forEach(b=>b.onclick=async()=>{
+    const [id,i]=b.dataset.subDel.split(':'); const t=findTask(id); if(!t) return;
+    t.하위할일.splice(+i,1); await persistTask(t); renderAll();
+  });
+  const addSub=async id=>{
+    const input=document.querySelector(`[data-sub-input="${CSS.escape(id)}"]`);
+    const text=input.value.trim(); if(!text) return;
+    const t=findTask(id); t.하위할일.push({text,done:false});
+    await persistTask(t); renderAll(); toast('하위 할 일 추가됨');
+  };
+  document.querySelectorAll('[data-sub-add]').forEach(b=>b.onclick=()=>addSub(b.dataset.subAdd));
+  document.querySelectorAll('[data-sub-input]').forEach(inp=>inp.onkeydown=e=>{ if(e.key==='Enter') addSub(inp.dataset.subInput); });
+  document.querySelectorAll('[data-move]').forEach(b=>b.onclick=async()=>{
+    const idx=b.dataset.move.lastIndexOf(':');
+    const t=findTask(b.dataset.move.slice(0,idx)); if(!t) return;
+    t['상태']=b.dataset.move.slice(idx+1); await persistTask(t); renderAll();
+  });
+  document.querySelectorAll('[data-edit-task]').forEach(b=>b.onclick=()=>openTaskForm(b.dataset.editTask));
+  document.querySelectorAll('[data-del-task]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('이 업무를 삭제할까요?')) return;
+    state.tasks=state.tasks.filter(t=>String(t.ID)!==b.dataset.delTask);
+    await persistDeleteTask(b.dataset.delTask); renderAll(); toast('업무 삭제됨');
+  });
+}
+
+function renderCalendar(){
+  const y=calCursor.getFullYear(), m=calCursor.getMonth();
+  $('#calTitle').textContent=`${y}년 ${m+1}월`;
+  const first=new Date(y,m,1), start=new Date(y,m,1-first.getDay());
+  let html=['일','월','화','수','목','금','토'].map(d=>`<div class="dow">${d}</div>`).join('');
+  for(let i=0;i<42;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    const key=ymd(d);
+    const list=visibleTasks().filter(t=>t['마감일']===key);
+    html+=`<div class="day ${d.getMonth()!==m?'other':''} ${key===todayStr()?'today':''}" data-day="${key}" title="클릭하면 이 날짜 마감 업무 추가">
+      <div class="num">${d.getDate()}</div>
+      ${list.map(t=>{const n=dday(t['마감일']);return `<div class="cal-task ${t['상태']!=='완료'&&n<0?'overdue':''}">
+        ${flag(t['우선순위'])} ${esc(t['업무명'])}<br><span class="meta">${esc(t['담당자'])} · ${progressOf(t)}%</span></div>`;}).join('')}
+    </div>`;
+  }
+  $('#calendar').innerHTML=html;
+  document.querySelectorAll('[data-day]').forEach(el=>el.onclick=()=>openTaskForm(null, el.dataset.day));
+}
+
+function renderSummary(){
+  const tasks=visibleTasks();
+  const overdue=tasks.filter(t=>t['상태']!=='완료' && dday(t['마감일'])!==null && dday(t['마감일'])<0).length;
+  const soon=tasks.filter(t=>t['상태']!=='완료' && dday(t['마감일'])>=0 && dday(t['마감일'])<=3).length;
+  const done=tasks.filter(t=>t['상태']==='완료').length;
+  const routines=visibleRoutines(), rDone=routines.filter(isChecked).length;
+  $('#summaryCards').innerHTML=[
+    ['전체 업무',tasks.length+'건'],['완료',done+'건'],
+    ['지연',overdue+'건'],['3일 내 마감',soon+'건'],
+    ['이번 기간 루틴',`${rDone}/${routines.length}`]
+  ].map(([k,v])=>`<div class="sum"><div class="meta">${k}</div><div class="big">${v}</div></div>`).join('');
+  $('#summaryTable').innerHTML=`<table><thead><tr><th>담당자</th><th>담당 지점</th><th>업무</th><th>완료</th><th>지연</th><th>평균 진행률</th><th>루틴 완료</th></tr></thead><tbody>${
+    MEMBERS.map(mem=>{
+      const ts=state.tasks.filter(t=>t['담당자']===mem.name);
+      const rs=state.routines.filter(r=>r['담당자']===mem.name);
+      const avg=ts.length?Math.round(ts.reduce((a,t)=>a+progressOf(t),0)/ts.length):0;
+      return `<tr><td><strong>${esc(mem.name)}</strong></td><td>${esc(mem.branch)}</td><td>${ts.length}</td>
+        <td>${ts.filter(t=>t['상태']==='완료').length}</td>
+        <td>${ts.filter(t=>t['상태']!=='완료'&&dday(t['마감일'])<0).length}</td>
+        <td>${avg}%</td><td>${rs.filter(isChecked).length}/${rs.length}</td></tr>`;
+    }).join('')}</tbody></table>`;
+}
+function renderAll(){ renderMembers(); renderRoutines(); renderKanban(); renderCalendar(); renderSummary(); }
+
+/* ================= 폼 / 빠른 추가 ================= */
+function openTaskForm(id, dueDate){
+  const t=id?findTask(id):null;
+  $('#taskFormTitle').textContent=t?'업무 수정':'업무 등록';
+  $('#f-id').value=t?t.ID:'';
+  $('#f-title').value=t?t['업무명']:'';
+  $('#f-member').value=t?t['담당자']:defaultMember();       // 담당자 자동 기본값
+  $('#f-priority').value=t?t['우선순위']:'보통';
+  $('#f-branch').value=t?t['담당지점']:(MEMBERS.find(m=>m.name===$('#f-member').value)||{}).branch||'';
+  $('#f-created').value=t?t['등록일']:todayStr();            // 등록일 오늘 자동
+  $('#f-due').value=t?t['마감일']:(dueDate||'');
+  $('#f-status').value=t?t['상태']:'진행중';
+  $('#f-note').value=t?t['비고']||'':'';
+  $('#taskDialog').showModal(); $('#f-title').focus();
+}
+$('#taskForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const id=$('#f-id').value || uid('t');
+  const existing=findTask(id);
+  const task={ ID:id, 담당자:$('#f-member').value, 우선순위:$('#f-priority').value,
+    담당지점:$('#f-branch').value.trim(), 업무명:$('#f-title').value.trim(),
+    등록일:$('#f-created').value||todayStr(), 마감일:$('#f-due').value,
+    상태:$('#f-status').value, 하위할일:existing?existing.하위할일:[], 비고:$('#f-note').value.trim() };
+  if(existing) Object.assign(existing,task); else state.tasks.push(task);
+  $('#taskDialog').close(); renderAll();
+  await persistTask(task); renderAll(); toast('업무 저장됨');
+});
+function openRoutineForm(id){
+  const r=id?state.routines.find(x=>String(x['루틴ID'])===String(id)):null;
+  $('#routineFormTitle').textContent=r?'루틴 수정':'루틴 등록';
+  $('#r-id').value=r?r['루틴ID']:'';
+  $('#r-title').value=r?r['루틴명']:'';
+  $('#r-member').value=r?r['담당자']:defaultMember();
+  $('#r-cycle').value=r?r['주기']:'일별';
+  $('#r-priority').value=r?r['우선순위']:'보통';
+  $('#r-branch').value=r?r['담당지점']||'':'';
+  $('#r-start').value=r?String(r['시작시간']||'').slice(0,5):'';
+  $('#r-end').value=r?String(r['종료시간']||'').slice(0,5):'';
+  $('#r-note').value=r?r['비고']||'':'';
+  $('#routineDialog').showModal(); $('#r-title').focus();
+}
+$('#routineForm').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const id=$('#r-id').value || uid('r');
+  const existing=state.routines.find(x=>String(x['루틴ID'])===id);
+  const r={ 루틴ID:id, 담당자:$('#r-member').value, 주기:$('#r-cycle').value,
+    우선순위:$('#r-priority').value, 담당지점:$('#r-branch').value.trim(),
+    루틴명:$('#r-title').value.trim(), 활성여부:'Y',
+    시작시간:$('#r-start').value, 종료시간:$('#r-end').value, 비고:$('#r-note').value.trim() };
+  if(r['시작시간']&&r['종료시간']&&r['종료시간']<r['시작시간']){ toast('종료 시간이 시작 시간보다 빨라요'); return; }
+  if(existing) Object.assign(existing,r); else state.routines.push(r);
+  $('#routineDialog').close(); renderAll();
+  await persistRoutine(r); toast('루틴 저장됨');
+});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+
+async function quickAdd(){
+  const input=$('#quickInput'), title=input.value.trim(); if(!title) return;
+  const member=defaultMember();
+  const task={ ID:uid('t'), 담당자:member, 우선순위:'보통',
+    담당지점:(MEMBERS.find(m=>m.name===member)||{}).branch||'',
+    업무명:title, 등록일:todayStr(), 마감일:'', 상태:'할 일', 하위할일:[], 비고:'' };
+  state.tasks.push(task); input.value=''; renderAll();
+  await persistTask(task); toast(`${member} 업무로 추가됨 — 마감일은 카드 수정에서`);
+}
+$('#quickBtn').onclick=quickAdd;
+$('#quickInput').onkeydown=e=>{ if(e.key==='Enter') quickAdd(); };
+$('#addTaskBtn').onclick=()=>openTaskForm();
+$('#addRoutineBtn').onclick=()=>openRoutineForm();
+
+/* 탭 / 캘린더 이동 */
+document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===tab));
+  ['board','calendar','summary','external'].forEach(v=>$('#view-'+v).classList.toggle('hidden', v!==tab.dataset.tab));
+});
+$('#prevMonth').onclick=()=>{ calCursor.setMonth(calCursor.getMonth()-1); renderCalendar(); };
+$('#nextMonth').onclick=()=>{ calCursor.setMonth(calCursor.getMonth()+1); renderCalendar(); };
+$('#thisMonth').onclick=()=>{ calCursor=new Date(); calCursor.setDate(1); renderCalendar(); };
+
+$('#todayLine').textContent = new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'})
+  + ' · 이름을 누르면 내 업무·루틴만 보여요';
+loadAll();
+
+let externalData=null;
+function esc2(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function loadExternal(){
+  const body=document.getElementById('externalBody'); body.innerHTML='<p class="sub">불러오는 중…</p>';
+  try{
+    externalData = IN_GAS ? await gasCall('getExternalData') : {routineSheet:{assignments:[{branch:'플란 일산',main:'장채운',sub:'김혜빈'}],routines:[{member:'이슬지',cycle:'Daily',name:'세팅검수',deputy1:'-',deputy2:'-'}]},settingLog:{latestDate:'12/21',counts:[{member:'장채운',count:3}],byMember:{'장채운':[{campaign:'(미리보기 예시) 캠페인',note:'',date:'12/21'}]},today:[]}};
+    renderExternal();
+  }catch(e){ body.innerHTML='<p class="sub">불러오기 실패: '+esc2(e.message||e)+' — 배포 계정이 두 원본 시트에 접근 가능한지 확인하세요.</p>'; }
+}
+function renderExternal(){
+  const d=externalData||{}; let h='';
+  if(d.routineError) h+='<p class="sub">루틴 시트 오류: '+esc2(d.routineError)+'</p>';
+  if(d.settingError) h+='<p class="sub">세팅로그 오류: '+esc2(d.settingError)+'</p>';
+  const rs=d.routineSheet;
+  if(rs){
+    h+='<h3>지점별 담당자</h3><div class="summary-grid">'+rs.assignments.map(a=>`<div class="card"><b>${esc2(a.branch)}</b><div class="sub">메인 ${esc2(a.main)} · 서브 ${esc2(a.sub)}</div></div>`).join('')+'</div>';
+    h+='<div class="sec-head"><h3>팀원별 루틴업무 ('+rs.routines.length+'건)</h3><button class="ghost" id="importRoutinesBtn">내 루틴으로 가져오기</button></div>';
+    h+='<ul>'+rs.routines.map(r=>`<li><b>${esc2(r.member)}</b> · ${esc2(r.cycle)} · ${esc2(r.name)} <span class="sub">대직 ${esc2(r.deputy1)}/${esc2(r.deputy2)}</span></li>`).join('')+'</ul>';
+  }
+  const sl=d.settingLog;
+  if(sl){
+    h+='<h3>세팅로그 최근일 ('+esc2(sl.latestDate)+') 담당자별 건수</h3><div class="summary-grid">'+sl.counts.map(c=>`<div class="card"><b>${esc2(c.member)}</b><div class="sub">${c.count}건</div></div>`).join('')+'</div>';
+    Object.keys(sl.byMember||{}).forEach(m=>{ h+='<h4>'+esc2(m)+'</h4><ul>'+sl.byMember[m].map(x=>`<li>${esc2(x.campaign)}${x.note?' <span class="sub">('+esc2(x.note)+')</span>':''}</li>`).join('')+'</ul>'; });
+    if(sl.today&&sl.today.length) h+='<h3>금일세팅건 ('+sl.today.length+'건)</h3><ul>'+sl.today.map(x=>`<li>${esc2(x.campaign)} <span class="sub">${esc2(x.branch)}</span></li>`).join('')+'</ul>';
+  }
+  document.getElementById('externalBody').innerHTML=h||'<p class="sub">데이터가 없어요.</p>';
+  const btn=document.getElementById('importRoutinesBtn'); if(btn) btn.onclick=importRoutines;
+}
+async function importRoutines(){
+  if(!externalData||!externalData.routineSheet) return;
+  const me=selectedMember==='전체'?null:selectedMember;
+  const cyc=c=>/Daily|일/.test(c)?'일별':/주/.test(c)?'주간':/월/.test(c)?'월간':'일별';
+  let added=0;
+  for(const r of externalData.routineSheet.routines){
+    if(me&&r.member!==me) continue;
+    if(state.routines.some(x=>x['담당자']===r.member&&x['루틴명']===r.name)) continue;
+    const routine={'루틴ID':'r'+Date.now()+added,'담당자':r.member,'주기':cyc(r.cycle),'우선순위':'보통','담당지점':'','루틴명':r.name,'활성여부':'Y','시작시간':'','종료시간':'','비고':'원본주기 '+r.cycle+' · 대직 '+r.deputy1+'/'+r.deputy2};
+    state.routines.push(routine); added++;
+    if(IN_GAS) await gasCall('saveRoutine',routine); else saveMock();
+  }
+  renderAll(); alert(added?added+'건을 개인루틴에 가져왔어요 (원본은 그대로예요).':'새로 가져올 루틴이 없어요 (이미 있거나 선택한 담당자 루틴이 없어요).');
+}
+document.getElementById('loadExternalBtn').onclick=loadExternal;
+</script>
+</body>
+</html>
