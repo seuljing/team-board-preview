@@ -61,6 +61,11 @@
   .done-text{text-decoration:line-through;color:var(--muted)}
   .meta{font-size:12px;color:var(--muted);margin-top:2px}
   .icon-btn{color:var(--muted);padding:4px 6px;font-size:13px}
+  .morning{background:#eef2fb;border-radius:var(--radius);padding:18px}
+  .morning .routine{align-items:center}
+  .morning .check{width:36px;height:36px;flex-basis:36px;font-size:19px;border:2px solid #b9c6e4;background:#fff}
+  .morning .check.done{background:var(--navy);border-color:var(--navy)}
+  .check-label{font-size:12px;font-weight:700;color:var(--navy);white-space:nowrap}
 
   /* 칸반: 할 일 / 진행중 / 완료 — 선 없이 배경으로 */
   .kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -154,6 +159,10 @@
   </div>
 
   <main id="view-board">
+    <section class="morning">
+      <div class="sec-head"><h2>오늘 오전 루틴 — 완료하면 체크</h2><span class="check-label" id="morningCount"></span></div>
+      <div id="morningGrid"></div>
+    </section>
     <section>
       <div class="sec-head"><h2>반복 루틴</h2><button class="ghost" id="addRoutineBtn">+ 루틴 등록</button></div>
       <div class="routine-grid" id="routineGrid"></div>
@@ -660,7 +669,7 @@ async function persistToggleCheck(key, routine){
   const found = state.checks.find(c=>String(c['기간키'])===key && String(c['루틴ID'])===String(routine['루틴ID']));
   if(found) found['완료여부'] = found['완료여부']==='Y' ? 'N' : 'Y';
   else state.checks.push({기간키:key, 루틴ID:routine['루틴ID'], 담당자:routine['담당자'], 완료여부:'Y', 체크시각:new Date().toISOString()});
-  renderRoutines(); renderSummary();
+  renderMorning(); renderRoutines(); renderSummary();
   if(IN_GAS){ try{ await gasCall('toggleRoutineCheck', key, routine['루틴ID'], routine['담당자']); }catch(e){ toast('체크 저장 실패'); loadAll(); } }
   else saveMock();
 }
@@ -692,6 +701,25 @@ function isChecked(r){
   const key=periodKey(r['주기']);
   const c=state.checks.find(x=>String(x['기간키'])===key && String(x['루틴ID'])===String(r['루틴ID']));
   return c && c['완료여부']==='Y';
+}
+function renderMorning(){
+  const list=visibleRoutines().filter(r=>r['주기']==='일별').sort((a,b)=>String(a['시작시간']||'99:99').localeCompare(String(b['시작시간']||'99:99')));
+  const done=list.filter(isChecked).length;
+  const cnt=document.querySelector('#morningCount'); if(cnt) cnt.textContent=list.length?done+'/'+list.length+' 완료':'';
+  const grid=document.querySelector('#morningGrid'); if(!grid) return;
+  grid.innerHTML=list.length?list.map(r=>{
+    const checked=isChecked(r);
+    return `<div class="routine">
+      <button class="check ${checked?'done':''}" data-morning-check="${esc(r['루틴ID'])}" aria-label="오전 루틴 완료 체크" aria-pressed="${checked}">${checked?'✓':''}</button>
+      <div class="name"><span class="${checked?'done-text':''}">${flag(r['우선순위'])} ${esc(r['루틴명'])}</span>
+        <div class="meta">${esc(r['담당자'])}${r['시작시간']||r['종료시간']?' · 🕐 '+esc(r['시작시간']||'')+(r['종료시간']?'~'+esc(r['종료시간']):''):''}</div></div>
+      <span class="check-label">${checked?'완료':'체크'}</span>
+    </div>`;
+  }).join(''):'<div class="empty">오늘 오전(일별) 루틴이 없어요</div>';
+  grid.querySelectorAll('[data-morning-check]').forEach(b=>b.onclick=()=>{
+    const r=state.routines.find(x=>String(x['루틴ID'])===b.dataset.morningCheck);
+    if(r) persistToggleCheck(periodKey(r['주기']), r);
+  });
 }
 function renderRoutines(){
   const cycles=['일별','주간','월간'];
@@ -831,7 +859,7 @@ function renderSummary(){
         <td>${avg}%</td><td>${rs.filter(isChecked).length}/${rs.length}</td></tr>`;
     }).join('')}</tbody></table>`;
 }
-function renderAll(){ renderMembers(); renderRoutines(); renderKanban(); renderCalendar(); renderSummary(); }
+function renderAll(){ renderMembers(); renderMorning(); renderRoutines(); renderKanban(); renderCalendar(); renderSummary(); }
 
 /* ================= 폼 / 빠른 추가 ================= */
 function openTaskForm(id, dueDate){
