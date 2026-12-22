@@ -351,8 +351,8 @@
   <form class="login-card" id="loginForm">
     <h1>마케팅1팀 업무보드</h1>
     <div class="sub" style="margin-bottom:22px">아이디와 비밀번호를 입력해줘.</div>
-    <div class="field"><label for="loginId">아이디</label>
-      <input id="loginId" autocomplete="username" autocapitalize="none" required placeholder="예: seulji"></div>
+    <div class="field"><label for="loginId">회사 이메일</label>
+      <input id="loginId" autocomplete="username" autocapitalize="none" required placeholder="예: ezera@techlabs.kr"></div>
     <div class="field"><label for="loginPw">비밀번호</label>
       <input id="loginPw" type="password" autocomplete="current-password" required></div>
     <button class="cta" type="submit" id="loginBtn">로그인</button>
@@ -585,11 +585,11 @@ const BOARD_START = '2027-01-01';
 /* ================= 로그인 =================
    배포판: Code.gs 서버에서 해시 검증 + 세션 토큰. 미리보기: 같은 UI, 해시는 이 브라우저에만 저장. */
 const AUTH_USERS=[
-  {id:'seulji',name:'이슬지',hash:'46bd1950b6378ee462f4a6487e9e5c7014a52fb36f71f9d96cc809106d4745c5'},
-  {id:'chaeun',name:'장채운',hash:'a8b63432d5288e8da512a4d2d8c632164f76260519cd4442ac8ecaf8b18beb85'},
-  {id:'hyebin',name:'김혜빈',hash:'f5f0376b2e63fe9d427f4c457680e1f398d0a69ad9b4491b38c7847c93701cbd'},
-  {id:'jisu',name:'최지수',hash:'af75fc4f02c06fbf93ddb46593e6b497e0cbf2695225026700aaa2a8681fff61'},
-  {id:'hohyun',name:'김호현',hash:'541351d0a2369c609f1fd7925ea59e83fbb7dbafd5c8c64a1a2254af51063abd'}
+  {id:'ezera@techlabs.kr',name:'이슬지',hash:'8135c5c99bfcdfdcbf0061523f0d1d065d7b90456bb3decde47c04c185416885'},
+  {id:'cwjang@techlabs.kr',name:'장채운',hash:'71182239c361764bbefa51dd1022e5c1b1664055721659c9fb0ab6a8acdacbb6'},
+  {id:'hbkim@techlabs.kr',name:'김혜빈',hash:'5b0e88a94bed02f840b24710fe40902281ce166bf8e53a41bd90030276dac3d6'},
+  {id:'cjs0218@techlabs.kr',name:'최지수',hash:'bdf3bb244019d52c11dcea23270d5740b149e6135fae6ac1bee94c218ce71017'},
+  {id:'hohyun.kim@techlabs.kr',name:'김호현',hash:'35a8c61c2be414560aafa3a5ced398b89e5bf120995f3751869aae1bf6564bd5'}
 ];
 let currentUser=null, authToken='';
 try{ const saved=JSON.parse(sessionStorage.getItem('m1-auth')||'null');
