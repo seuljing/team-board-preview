@@ -148,6 +148,16 @@
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   @media(max-width:560px){.row2{grid-template-columns:1fr}}
   .form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+  /* 로그인 */
+  .login-overlay{position:fixed;inset:0;background:#fff;z-index:100;display:grid;place-items:center;padding:20px}
+  .login-overlay.hidden{display:none}
+  .login-card{width:min(380px,100%)}
+  .login-card h1{font-size:24px;margin-bottom:6px}
+  .login-card .field input{padding:14px}
+  .login-card .cta{width:100%;margin-top:6px}
+  .login-err{color:var(--red);font-size:13px;min-height:20px;margin-top:10px}
+  .user-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .hidden{display:none!important}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
     padding:12px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50}
   .toast.show{opacity:1}
@@ -337,13 +347,29 @@
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="login-overlay" id="loginOverlay">
+  <form class="login-card" id="loginForm">
+    <h1>마케팅1팀 업무보드</h1>
+    <div class="sub" style="margin-bottom:22px">아이디와 비밀번호를 입력해줘.</div>
+    <div class="field"><label for="loginId">아이디</label>
+      <input id="loginId" autocomplete="username" autocapitalize="none" required placeholder="예: seulji"></div>
+    <div class="field"><label for="loginPw">비밀번호</label>
+      <input id="loginPw" type="password" autocomplete="current-password" required></div>
+    <button class="cta" type="submit" id="loginBtn">로그인</button>
+    <div class="login-err" id="loginErr" role="alert"></div>
+    <div class="sub">초기 비밀번호로 로그인한 뒤 비밀번호 변경에서 각자 바꿔줘.</div>
+  </form>
+</div>
+<div class="wrap hidden" id="appWrap">
   <header>
     <div>
       <h1>마케팅1팀 업무·루틴 보드</h1>
       <div class="sub" id="todayLine"></div>
     </div>
-    <span class="mode" id="modeBadge">불러오는 중…</span>
+    <span class="user-box"><span class="mode" id="modeBadge">불러오는 중…</span>
+    <span class="mode hidden" id="currentUserBadge"></span>
+    <button class="ghost hidden" id="changePwBtn">비밀번호 변경</button>
+    <button class="ghost hidden" id="logoutBtn">로그아웃</button></span>
   </header>
 
   <nav class="members" id="members" aria-label="팀원 선택"></nav>
@@ -413,8 +439,8 @@
     </section>
     <section id="historySection" class="hidden">
       <details class="acc">
-        <summary>변경 히스토리 (이슬지만 보임)</summary>
-        <div class="sub" style="margin-bottom:10px">누가 언제 무엇을 바꿨는지 최근 50건이에요. 행위자는 변경할 때 선택돼 있던 이름 기준이에요.</div>
+        <summary>변경 히스토리 (이슬지 로그인 시에만 보임)</summary>
+        <div class="sub" style="margin-bottom:10px">누가 언제 무엇을 바꿨는지 최근 50건이에요. 행위자는 로그인한 사람 기준으로 기록돼요.</div>
         <div id="historyList"></div>
       </details>
     </section>
@@ -534,6 +560,15 @@
   </div>
 </form></dialog>
 
+<dialog id="pwDialog"><form class="form" method="dialog" id="pwForm">
+  <h2>비밀번호 변경</h2>
+  <div class="field"><label>현재 비밀번호</label><input type="password" id="pwCurrent" autocomplete="current-password" required></div>
+  <div class="field"><label>새 비밀번호 (8자 이상)</label><input type="password" id="pwNew" autocomplete="new-password" minlength="8" required></div>
+  <div class="field"><label>새 비밀번호 확인</label><input type="password" id="pwNew2" autocomplete="new-password" minlength="8" required></div>
+  <div class="login-err" id="pwErr"></div>
+  <div class="form-actions"><button type="button" class="ghost" data-close>취소</button>
+  <button type="submit" class="cta">변경</button></div>
+</form></dialog>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -547,6 +582,63 @@ const MEMBERS = [
 ];
 const IN_GAS = typeof google !== 'undefined' && google.script && google.script.run;
 const BOARD_START = '2027-01-01';
+/* ================= 로그인 =================
+   배포판: Code.gs 서버에서 해시 검증 + 세션 토큰. 미리보기: 같은 UI, 해시는 이 브라우저에만 저장. */
+const AUTH_USERS=[
+  {id:'seulji',name:'이슬지',hash:'46bd1950b6378ee462f4a6487e9e5c7014a52fb36f71f9d96cc809106d4745c5'},
+  {id:'chaeun',name:'장채운',hash:'a8b63432d5288e8da512a4d2d8c632164f76260519cd4442ac8ecaf8b18beb85'},
+  {id:'hyebin',name:'김혜빈',hash:'f5f0376b2e63fe9d427f4c457680e1f398d0a69ad9b4491b38c7847c93701cbd'},
+  {id:'jisu',name:'최지수',hash:'af75fc4f02c06fbf93ddb46593e6b497e0cbf2695225026700aaa2a8681fff61'},
+  {id:'hohyun',name:'김호현',hash:'541351d0a2369c609f1fd7925ea59e83fbb7dbafd5c8c64a1a2254af51063abd'}
+];
+let currentUser=null, authToken='';
+try{ const saved=JSON.parse(sessionStorage.getItem('m1-auth')||'null');
+  if(saved&&saved.id&&saved.name){ currentUser={id:saved.id,name:saved.name}; authToken=saved.token||''; } }catch(e){}
+async function sha256Hex(text){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function previewHashes(){
+  try{ return {...Object.fromEntries(AUTH_USERS.map(u=>[u.id,u.hash])), ...JSON.parse(localStorage.getItem('m1-auth-hashes')||'{}')}; }
+  catch(e){ return Object.fromEntries(AUTH_USERS.map(u=>[u.id,u.hash])); }
+}
+function showLogin(msg=''){
+  document.querySelector('#loginOverlay').classList.remove('hidden');
+  document.querySelector('#appWrap').classList.add('hidden');
+  document.querySelector('#loginErr').textContent=msg;
+}
+function showApp(){
+  document.querySelector('#loginOverlay').classList.add('hidden');
+  document.querySelector('#appWrap').classList.remove('hidden');
+  const badge=document.querySelector('#currentUserBadge');
+  badge.textContent=currentUser?currentUser.name+' ('+currentUser.id+') 로그인 중':'';
+  badge.classList.toggle('hidden',!currentUser);
+  document.querySelector('#changePwBtn').classList.toggle('hidden',!currentUser);
+  document.querySelector('#logoutBtn').classList.toggle('hidden',!currentUser);
+}
+async function doLogin(id,pw){
+  id=String(id||'').trim().toLowerCase();
+  if(IN_GAS){
+    const res=await gasCallRaw('login',id,pw);
+    if(!res||!res.ok) throw new Error((res&&res.error)||'아이디 또는 비밀번호가 맞지 않아요.');
+    currentUser={id:res.id,name:res.name}; authToken=res.token;
+  }else{
+    const user=AUTH_USERS.find(u=>u.id===id);
+    const hash=await sha256Hex(id+'-m1board:'+pw);
+    if(!user||previewHashes()[id]!==hash) throw new Error('아이디 또는 비밀번호가 맞지 않아요.');
+    currentUser={id:user.id,name:user.name}; authToken='preview';
+  }
+  sessionStorage.setItem('m1-auth',JSON.stringify({id:currentUser.id,name:currentUser.name,token:authToken}));
+  selectedMember=currentUser.name;
+  localStorage.setItem('m1-selected-member',selectedMember);
+  showApp(); await loadAll();
+}
+function doLogout(){
+  if(IN_GAS&&authToken) gasCallRaw('logout',authToken).catch(()=>{});
+  currentUser=null; authToken=''; sessionStorage.removeItem('m1-auth');
+  document.querySelector('#loginPw').value=''; showLogin();
+}
+
 let myOnly = localStorage.getItem('m1-my-only')==='1'; // 내 업무만 보기 // 2027년 1월부터 시작 — 그 이전 건수는 리셋, 루틴업무는 유지
 /* 반복 회의 일정: 업무로 저장하지 않고 캘린더·회의 보기에만 생성해 보여준다 (2027년 1월부터) */
 const RECURRING_MEETINGS=[
@@ -1022,11 +1114,12 @@ function loadMock(){
 }
 function saveMock(s=state){ try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){} }
 
-function gasCall(fn, ...args){
+function gasCallRaw(fn, ...args){
   return new Promise((resolve,reject)=>{
     google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
   });
 }
+function gasCall(fn, ...args){ return gasCallRaw(fn, ...args, authToken); }
 
 /* 시트 행 → 화면 모델 정규화 */
 function normalize(data){
@@ -1043,13 +1136,14 @@ function normalize(data){
 async function loadAll(){
   $('#modeBadge').textContent = IN_GAS ? 'Google Sheets 연결됨' : '미리보기 · 루틴 25건 유지 · 건수는 2027년 1월부터 리셋';
   if(IN_GAS){
-    try{ normalize(await gasCall('getAllData')); }
-    catch(e){ toast('시트 불러오기 실패 — 미리보기 모드로 전환'); normalize(loadMock()); }
+    const data=await gasCall('getAllData');
+    if(!data||data.ok===false){ doLogout(); showLogin('로그인이 만료됐어요. 다시 로그인해줘.'); return; }
+    normalize(data);
   } else normalize(loadMock());
   renderAll();
 }
 function recordHistory(action,target,detail=''){
-  const entry={시각:new Date().toISOString(), 행위자:selectedMember==='전체'?'전체 화면':selectedMember, 동작:action, 대상:target||'', 상세:detail||''};
+  const entry={시각:new Date().toISOString(), 행위자:currentUser?currentUser.name:'미로그인', 동작:action, 대상:target||'', 상세:detail||''};
   state.history=[entry,...(state.history||[])].slice(0,500);
   if(IN_GAS){ gasCall('logHistory', entry).catch(()=>{}); }
   return entry;
@@ -1589,7 +1683,7 @@ function renderRecurringList(){
 }
 function renderHistory(){
   const sec=document.querySelector('#historySection'); if(!sec) return;
-  const show=selectedMember==='이슬지';
+  const show=!!currentUser&&currentUser.name==='이슬지';
   sec.classList.toggle('hidden',!show);
   if(!show) return;
   const list=(state.history||[]).slice(0,50);
@@ -1979,7 +2073,37 @@ $('#thisMonth').onclick=()=>{ calCursor=new Date(); calCursor.setDate(1); render
 
 $('#todayLine').textContent = new Date().toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric',weekday:'long'})
   + ' · 이름을 누르면 내 업무·루틴만 보여요';
-loadAll();
+document.querySelector('#loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const btn=document.querySelector('#loginBtn'); btn.disabled=true; btn.textContent='확인 중…';
+  try{ await doLogin(document.querySelector('#loginId').value,document.querySelector('#loginPw').value); }
+  catch(err){ showLogin(err.message||'로그인에 실패했어요.'); }
+  btn.disabled=false; btn.textContent='로그인';
+});
+document.querySelector('#logoutBtn').onclick=doLogout;
+document.querySelector('#changePwBtn').onclick=()=>{ document.querySelector('#pwErr').textContent=''; document.querySelector('#pwDialog').showModal(); };
+document.querySelector('#pwForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const cur=document.querySelector('#pwCurrent').value, nw=document.querySelector('#pwNew').value, nw2=document.querySelector('#pwNew2').value;
+  const err=document.querySelector('#pwErr');
+  if(nw.length<8){ err.textContent='새 비밀번호는 8자 이상으로 해줘.'; return; }
+  if(nw!==nw2){ err.textContent='새 비밀번호 확인이 일치하지 않아요.'; return; }
+  try{
+    if(IN_GAS){
+      const res=await gasCallRaw('changePassword',authToken,cur,nw);
+      if(!res||!res.ok) throw new Error((res&&res.error)||'변경에 실패했어요.');
+    }else{
+      const hashes=previewHashes();
+      if(hashes[currentUser.id]!==await sha256Hex(currentUser.id+'-m1board:'+cur)) throw new Error('현재 비밀번호가 맞지 않아요.');
+      const saved=JSON.parse(localStorage.getItem('m1-auth-hashes')||'{}');
+      saved[currentUser.id]=await sha256Hex(currentUser.id+'-m1board:'+nw);
+      localStorage.setItem('m1-auth-hashes',JSON.stringify(saved));
+    }
+    document.querySelector('#pwDialog').close(); toast('비밀번호를 바꿨어요');
+    e.target.reset();
+  }catch(ex){ err.textContent=ex.message||'변경에 실패했어요.'; }
+});
+if(currentUser){ selectedMember=currentUser.name; showApp(); loadAll(); } else showLogin();
 
 let externalData=null;
 function esc2(x){return String(x??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
