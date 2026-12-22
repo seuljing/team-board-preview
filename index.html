@@ -156,6 +156,8 @@
   .login-card .field input{padding:14px}
   .login-card .cta{width:100%;margin-top:6px}
   .login-err{color:var(--red);font-size:13px;min-height:20px;margin-top:10px}
+  .remember-id{display:flex;align-items:center;gap:8px;font-size:14px;margin:2px 0 14px;cursor:pointer;user-select:none}
+  .remember-id input{width:18px;height:18px;accent-color:var(--navy);cursor:pointer}
   .user-box{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .hidden{display:none!important}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;
@@ -355,6 +357,7 @@
       <input id="loginId" autocomplete="username" autocapitalize="none" required placeholder="예: ezera@techlabs.kr"></div>
     <div class="field"><label for="loginPw">비밀번호</label>
       <input id="loginPw" type="password" autocomplete="current-password" required></div>
+    <label class="remember-id" for="rememberId"><input type="checkbox" id="rememberId">아이디 저장</label>
     <button class="cta" type="submit" id="loginBtn">로그인</button>
     <div class="login-err" id="loginErr" role="alert"></div>
     <div class="sub">초기 비밀번호로 로그인한 뒤 비밀번호 변경에서 각자 바꿔줘.</div>
@@ -602,10 +605,21 @@ function previewHashes(){
   try{ return {...Object.fromEntries(AUTH_USERS.map(u=>[u.id,u.hash])), ...JSON.parse(localStorage.getItem('m1-auth-hashes')||'{}')}; }
   catch(e){ return Object.fromEntries(AUTH_USERS.map(u=>[u.id,u.hash])); }
 }
+const REMEMBER_ID_KEY='m1-remember-id';
+function applyRememberedId(){
+  const savedId=localStorage.getItem(REMEMBER_ID_KEY)||'';
+  const idInput=document.querySelector('#loginId');
+  const remember=document.querySelector('#rememberId');
+  if(savedId){ if(!idInput.value) idInput.value=savedId; remember.checked=true; }
+  return savedId;
+}
 function showLogin(msg=''){
   document.querySelector('#loginOverlay').classList.remove('hidden');
   document.querySelector('#appWrap').classList.add('hidden');
   document.querySelector('#loginErr').textContent=msg;
+  const savedId=applyRememberedId();
+  const focusTarget=savedId?document.querySelector('#loginPw'):document.querySelector('#loginId');
+  if(focusTarget) focusTarget.focus();
 }
 function showApp(){
   document.querySelector('#loginOverlay').classList.add('hidden');
@@ -628,6 +642,8 @@ async function doLogin(id,pw){
     if(!user||previewHashes()[id]!==hash) throw new Error('아이디 또는 비밀번호가 맞지 않아요.');
     currentUser={id:user.id,name:user.name}; authToken='preview';
   }
+  if(document.querySelector('#rememberId').checked) localStorage.setItem(REMEMBER_ID_KEY,currentUser.id);
+  else localStorage.removeItem(REMEMBER_ID_KEY);
   sessionStorage.setItem('m1-auth',JSON.stringify({id:currentUser.id,name:currentUser.name,token:authToken}));
   selectedMember=currentUser.name;
   localStorage.setItem('m1-selected-member',selectedMember);
@@ -2079,6 +2095,9 @@ document.querySelector('#loginForm').addEventListener('submit',async e=>{
   try{ await doLogin(document.querySelector('#loginId').value,document.querySelector('#loginPw').value); }
   catch(err){ showLogin(err.message||'로그인에 실패했어요.'); }
   btn.disabled=false; btn.textContent='로그인';
+});
+document.querySelector('#rememberId').addEventListener('change',e=>{
+  if(!e.target.checked) localStorage.removeItem(REMEMBER_ID_KEY);
 });
 document.querySelector('#logoutBtn').onclick=doLogout;
 document.querySelector('#changePwBtn').onclick=()=>{ document.querySelector('#pwErr').textContent=''; document.querySelector('#pwDialog').showModal(); };
